@@ -84,11 +84,11 @@ func BuildEPPDeployment(model *v1alpha1.Model, serviceAccountName string) (*apps
 			Replicas: new(int32(1)),
 			Strategy: appsv1.DeploymentStrategy{Type: recreate},
 			Selector: &metav1.LabelSelector{
-				MatchLabels: map[string]string{"thalamus.cloud/epp": model.EPPName()},
+				MatchLabels: eppLabels(model),
 			},
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
-					Labels: map[string]string{"thalamus.cloud/epp": model.EPPName()},
+					Labels: eppLabels(model),
 				},
 				Spec: podSpec,
 			},
@@ -101,14 +101,7 @@ func BuildEPPDeployment(model *v1alpha1.Model, serviceAccountName string) (*apps
 func defaultEPPPodSpec(model *v1alpha1.Model) *corev1.PodSpec {
 	return &corev1.PodSpec{
 		TerminationGracePeriodSeconds: new(int64(130)),
-		SecurityContext: &corev1.PodSecurityContext{
-			RunAsNonRoot: new(true),
-			RunAsUser:    new(distrolessNobody),
-			RunAsGroup:   new(distrolessNobody),
-			SeccompProfile: &corev1.SeccompProfile{
-				Type: corev1.SeccompProfileTypeRuntimeDefault,
-			},
-		},
+		SecurityContext:               hardenedPodSecurityContext(distrolessNobody, nil),
 		Containers: []corev1.Container{
 			{
 				Name: "router",
@@ -143,20 +136,7 @@ func defaultEPPPodSpec(model *v1alpha1.Model) *corev1.PodSpec {
 					GRPC:          &corev1.GRPCAction{Port: eppGRPCHealthPort, Service: new(eppHealthService)},
 					PeriodSeconds: 2,
 				},
-				SecurityContext: &corev1.SecurityContext{
-					AllowPrivilegeEscalation: new(false),
-					ReadOnlyRootFilesystem:   new(true),
-					RunAsNonRoot:             new(true),
-					RunAsUser:                new(distrolessNobody),
-					RunAsGroup:               new(distrolessNobody),
-					Privileged:               new(false),
-					Capabilities: &corev1.Capabilities{
-						Drop: []corev1.Capability{"ALL"},
-					},
-					SeccompProfile: &corev1.SeccompProfile{
-						Type: corev1.SeccompProfileTypeRuntimeDefault,
-					},
-				},
+				SecurityContext: hardenedContainerSecurityContext(distrolessNobody),
 			},
 		},
 		Volumes: []corev1.Volume{
@@ -173,9 +153,9 @@ func BuildEPPService(model *v1alpha1.Model) *corev1.Service {
 	return &corev1.Service{
 		Name:      model.EPPName(),
 		Namespace: model.Namespace,
-		Labels:    map[string]string{"thalamus.cloud/epp": model.EPPName()},
+		Labels:    eppLabels(model),
 		Spec: corev1.ServiceSpec{
-			Selector: map[string]string{"thalamus.cloud/epp": model.EPPName()},
+			Selector: eppLabels(model),
 			Ports: []corev1.ServicePort{
 				{
 					Name:       eppGRPCExtProcPortName,

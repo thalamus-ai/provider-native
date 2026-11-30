@@ -593,6 +593,7 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 			if !strings.Contains(synced.Message, applyErr.Error()) {
 				t.Errorf("Synced message %q does not contain the cause %q", synced.Message, applyErr.Error())
 			}
+			assertModelCondition(t, updated, v1alpha1.ModelConditionArtifactReady, metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady)
 		})
 	}
 }
@@ -614,12 +615,15 @@ func TestSyncHTTPRouteCondition_StaleMatches(t *testing.T) {
 	}
 
 	testutil.MustGet(t, c, "tiny-llm", testNamespace, model)
-	ready, err := r.syncHTTPRouteCondition(context.Background(), model, v1alpha1.Identifiers(model.Spec.Aliases, model.BaseModelName()))
+	condition, err := r.syncHTTPRouteCondition(context.Background(), model, v1alpha1.Identifiers(model.Spec.Aliases, testutil.DefaultModelBaseRepoID))
 	if err != nil {
 		t.Fatalf("sync http route condition: %v", err)
 	}
-	if ready {
-		t.Fatal("expected a route with stale matches to be not ready")
+	if condition.Status != metav1.ConditionFalse {
+		t.Fatalf("expected a route with stale matches to be not ready, got %+v", condition)
+	}
+	if condition.Reason != string(v1alpha1.ModelReasonHTTPRouteNotAccepted) {
+		t.Errorf("Ready condition: %+v, want reason %q", condition, v1alpha1.ModelReasonHTTPRouteNotAccepted)
 	}
 	wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonHTTPRouteNotAccepted}.assert(t, model)
 }

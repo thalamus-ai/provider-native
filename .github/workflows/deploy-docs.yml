@@ -18,6 +18,8 @@ on:
 permissions:
   contents: read
 
+cache-mode: none
+
 concurrency:
   group: pages-${{ github.ref_name }}
   cancel-in-progress: false
@@ -30,19 +32,20 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: website/package-lock.json
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
 
@@ -51,13 +54,16 @@ jobs:
 
       - name: Set documentation version
         id: set-version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+          if [[ "${REF_TYPE}" == "branch" ]]; then
             version="main"
             chart_version="0.0.0-main"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            version="${GITHUB_REF#refs/tags/}"
-            chart_version="${GITHUB_REF#refs/tags/}"
+          elif [[ "${REF_TYPE}" == "tag" ]]; then
+            version="${REF_NAME}"
+            chart_version="${REF_NAME}"
           else
             version=""
             chart_version=""
@@ -93,10 +99,15 @@ jobs:
       - name: Generate root redirect and version manifest
         id: root-redirect
         if: ${{ steps.set-version.outputs.version != '' }}
+        env:
+          LATEST_RELEASE: ${{ steps.set-version.outputs.latest_release }}
+          VERSIONS: ${{ steps.set-version.outputs.versions }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          DOCS_BASE_URL: ${{ steps.set-version.outputs.docs_base_url }}
         run: |
-          target="${{ steps.set-version.outputs.latest_release }}"
-          versions="${{ steps.set-version.outputs.versions }}"
-          url="/${{ github.event.repository.name }}/${target}/"
+          target="${LATEST_RELEASE}"
+          versions="${VERSIONS}"
+          url="/${REPO_NAME}/${target}/"
           out="${RUNNER_TEMP}/root-redirect"
           mkdir -p "$out"
           touch "$out/.nojekyll"
@@ -106,7 +117,7 @@ jobs:
           	  <head>
           	    <meta charset="utf-8">
           	    <meta http-equiv="refresh" content="0; url=${url}">
-          	    <link rel="canonical" href="${{ steps.set-version.outputs.docs_base_url }}${url}">
+          	    <link rel="canonical" href="${DOCS_BASE_URL}${url}">
           	    <title>Thalamus Documentation</title>
           	  </head>
           	  <body>
@@ -120,7 +131,7 @@ jobs:
           echo "path=$out" >> $GITHUB_OUTPUT
 
       - name: Deploy versioned docs
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
         with:
           folder: website/.vitepress/dist
           branch: gh-pages
@@ -130,7 +141,7 @@ jobs:
 
       - name: Deploy root redirect
         if: ${{ steps.root-redirect.outputs.path != '' }}
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
         with:
           folder: ${{ steps.root-redirect.outputs.path }}
           branch: gh-pages

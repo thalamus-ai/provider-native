@@ -20,7 +20,7 @@ const engineHTTPPort = 8000
 const ubuntuNobody int64 = 65534
 
 // BuildEngineDeployment returns the desired Deployment for the inference engine.
-func BuildEngineDeployment(model *v1alpha1.Model) (*appsv1.Deployment, error) {
+func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) (*appsv1.Deployment, error) {
 	// TODO: defaulted fields can't be cleared from the engine configuration in the Model CR
 	podSpec, err := helpers.MergePodSpecs(defaultEnginePodSpec(), &model.Spec.Serving.Engine)
 	if err != nil {
@@ -32,14 +32,25 @@ func BuildEngineDeployment(model *v1alpha1.Model) (*appsv1.Deployment, error) {
 	podSpec.DeprecatedServiceAccount = ""
 	podSpec.AutomountServiceAccountToken = new(false)
 
-	if hf := model.Spec.Weights.HF; model.Spec.Weights.Type == v1alpha1.WeightsTypeHF && hf != nil {
+	if artifact != nil {
 		c := helpers.GetContainerByName(&podSpec, "engine")
-		c.Args = append([]string{hf.RepoID}, c.Args...)
+		if artifact.UsesPVC() {
+			podSpec.Volumes = setVolume(podSpec.Volumes, ModelVolume(artifact))
+		} else {
+			podSpec.Volumes = setVolume(podSpec.Volumes, modelEmptyDirVolume())
+			// Prepend so the weights are in place before any user init container runs.
+			podSpec.InitContainers = append(modelDownloadInitContainers(c, artifact), podSpec.InitContainers...)
+		}
+		c.VolumeMounts = setVolumeMount(c.VolumeMounts, modelVolumeMount())
+		// Prepend the model path after the merge so user args cannot drop it.
+		c.Args = append([]string{baseModelPath}, c.Args...)
+		if artifact.DraftRepoID() != "" {
+			// Append last so the artifact's draft overrides any user-provided --spec-model.
+			c.Args = append(c.Args, "--spec-model="+draftModelPath)
+		}
 	}
 
-	labels := map[string]string{
-		"thalamus.cloud/engine": model.EngineName(),
-	}
+	labels := engineLabels(model)
 
 	return &appsv1.Deployment{
 		Name:      model.EngineName(),
@@ -78,20 +89,7 @@ func defaultEnginePodSpec() *corev1.PodSpec {
 			{Name: "dshm", MountPath: "/dev/shm"},
 			{Name: "tmp", MountPath: "/tmp"},
 		},
-		SecurityContext: &corev1.SecurityContext{
-			AllowPrivilegeEscalation: new(false),
-			ReadOnlyRootFilesystem:   new(true),
-			RunAsNonRoot:             new(true),
-			RunAsUser:                new(ubuntuNobody),
-			RunAsGroup:               new(ubuntuNobody),
-			Privileged:               new(false),
-			Capabilities: &corev1.Capabilities{
-				Drop: []corev1.Capability{"ALL"},
-			},
-			SeccompProfile: &corev1.SeccompProfile{
-				Type: corev1.SeccompProfileTypeRuntimeDefault,
-			},
-		},
+		SecurityContext: hardenedContainerSecurityContext(ubuntuNobody),
 
 		StartupProbe: &corev1.Probe{
 			HTTPGet: &corev1.HTTPGetAction{
@@ -129,17 +127,7 @@ func defaultEnginePodSpec() *corev1.PodSpec {
 			{Name: "dshm", EmptyDir: &corev1.EmptyDirVolumeSource{Medium: corev1.StorageMediumMemory}},
 			{Name: "tmp", EmptyDir: &corev1.EmptyDirVolumeSource{}},
 		},
-		SecurityContext: &corev1.PodSecurityContext{
-			RunAsNonRoot: new(true),
-			RunAsUser:    new(ubuntuNobody),
-			RunAsGroup:   new(ubuntuNobody),
-			// Chowns cache volume to group nobody; pre-populated PVC
-			// stays writable regardless of seeding uid
-			FSGroup: new(ubuntuNobody),
-			SeccompProfile: &corev1.SeccompProfile{
-				Type: corev1.SeccompProfileTypeRuntimeDefault,
-			},
-		},
+		SecurityContext: hardenedPodSecurityContext(ubuntuNobody, new(ubuntuNobody)),
 	}
 }
 
@@ -149,7 +137,7 @@ func BuildEngineService(model *v1alpha1.Model) *corev1.Service {
 		Name:      model.EngineName(),
 		Namespace: model.Namespace,
 		Spec: corev1.ServiceSpec{
-			Selector: map[string]string{"thalamus.cloud/engine": model.EngineName()},
+			Selector: engineLabels(model),
 			Ports: []corev1.ServicePort{
 				{
 					Name:       "vllm",

@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,13 +21,18 @@ jobs:
   build:
     name: Build (operator image, helm chart)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 15
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
       chart_version: ${{ steps.meta.outputs.chart_version }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Compute artifact tags
         id: meta
@@ -41,10 +45,10 @@ jobs:
         run: mkdir -p "${RUNNER_TEMP}/build-artifacts"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build operator image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile
@@ -57,7 +61,7 @@ jobs:
           provenance: false
 
       - name: Set up Helm
-        uses: azure/setup-helm@v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v3.22.1
 
@@ -74,7 +78,7 @@ jobs:
             "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-artifacts
           path: ${{ runner.temp }}/build-artifacts/
@@ -94,21 +98,23 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create Kind cluster
-        uses: helm/kind-action@v1.15.2
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: thalamus
           node_image: kindest/node:v1.37.0
 
       - name: Set up Helm
-        uses: azure/setup-helm@v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v3.22.1
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-artifacts
           path: ${{ runner.temp }}/build-artifacts
@@ -181,6 +187,8 @@ jobs:
             --timeout=600s
 
       - name: Deploy Thalamus
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           flags=()
           if [ "${{ matrix.gateway_api }}" = "preinstalled" ]; then
@@ -199,7 +207,7 @@ jobs:
             --create-namespace \
             --wait \
             --timeout=600s \
-            --set operator.image.tag=${{ needs.build.outputs.image_tag }} \
+            --set operator.image.tag="${IMAGE_TAG}" \
             "${flags[@]}"
 
       - name: Verify disabled CRD dependencies were skipped
@@ -224,6 +232,7 @@ jobs:
             assert_skipped /tmp/agw-crds.yaml
           fi
           printf '%s' "$manifest" | grep -q '^  name: models.thalamus.cloud'
+          printf '%s' "$manifest" | grep -q '^  name: modelartifacts.thalamus.cloud'
           echo "PASS: thalamus skipped all disabled CRD dependencies"
 
       - name: Verify disabled agentgateway controller was skipped
@@ -245,7 +254,8 @@ jobs:
             crd/httproutes.gateway.networking.k8s.io \
             crd/inferencepools.inference.networking.k8s.io \
             crd/agentgatewaypolicies.agentgateway.dev \
-            crd/models.thalamus.cloud
+            crd/models.thalamus.cloud \
+            crd/modelartifacts.thalamus.cloud
 
       - name: Verify Model argument validation
         run: |
@@ -277,34 +287,56 @@ jobs:
             --sort-by=.lastTimestamp || true
 
   inference:
-    name: Inference (v1 endpoints)
+    name: Inference (v1 endpoints, ${{ matrix.scenario }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: default
+            example: examples/model-smollm2-cpu.yaml
+            model_name: smollm2-135m
+            model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+          - scenario: speculative-decoding
+            example: examples/model-smollm2-360m-spec-cpu.yaml
+            model_name: smollm2-360m-spec
+            model_id: HuggingFaceTB/SmolLM2-360M-Instruct
+          - scenario: prefetch
+            example: examples/model-smollm2-cpu-prefetch.yaml
+            model_name: smollm2-135m-prefetch
+            model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+          - scenario: modelpack
+            example: examples/model-qwen2.5-0.5b-modelpack.yaml
+            model_name: qwen25-0-5b-modelpack
+            model_id: qwen2.5-0.5b
     env:
       GATEWAY_HOST: localhost
       GATEWAY_PORT: "8080"
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create Kind cluster
-        uses: helm/kind-action@v1.15.2
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: thalamus
           node_image: kindest/node:v1.37.0
 
       - name: Set up Helm
-        uses: azure/setup-helm@v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v3.22.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-artifacts
           path: ${{ runner.temp }}/build-artifacts
@@ -315,6 +347,8 @@ jobs:
             --name thalamus
 
       - name: Deploy Thalamus
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           helm upgrade --install thalamus \
             "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz" \
@@ -322,7 +356,7 @@ jobs:
             --create-namespace \
             --wait \
             --timeout=600s \
-            --set operator.image.tag=${{ needs.build.outputs.image_tag }}
+            --set operator.image.tag="${IMAGE_TAG}"
 
       - name: Create inference gateway
         run: |
@@ -341,16 +375,38 @@ jobs:
             --namespace thalamus \
             --from-literal=HF_TOKEN=${{ secrets.HF_TOKEN }}
 
-      - name: Apply Model
+      - name: Apply Artifact and Model
         run: |
-          kubectl apply -f ${{ github.workspace }}/examples/model-smollm2-cpu.yaml
+          kubectl apply -f ${{ github.workspace }}/${{ matrix.example }}
 
-      - name: Wait for Model readiness
+      - name: Wait for artifact prefetch
+        if: matrix.scenario == 'prefetch'
         run: |
-          kubectl wait model/smollm2-135m \
+          kubectl wait modelartifact/${{ matrix.model_name }} \
             --namespace thalamus \
             --for=condition=Ready \
             --timeout=600s
+          kubectl wait job/${{ matrix.model_name }}-download \
+            --namespace thalamus \
+            --for=condition=Complete \
+            --timeout=600s
+
+      - name: Wait for Model readiness
+        run: |
+          kubectl wait model/${{ matrix.model_name }} \
+            --namespace thalamus \
+            --for=condition=Ready \
+            --timeout=600s
+
+      - name: Verify speculative decoding is active
+        if: matrix.scenario == 'speculative-decoding'
+        run: |
+          # Spec decoding is API-transparent, so only engine logs prove drafter
+          kubectl logs -n thalamus "$(kubectl get pods -n thalamus \
+            -l thalamus.cloud/engine=smollm2-360m-spec-engine \
+            --field-selector=status.phase=Running -o name | head -1)" \
+            | grep -F "SpeculativeConfig(method='draft_model'" \
+            || { echo "FAIL: draft model not active in engine logs"; exit 1; }
 
       - name: Port-forward Gateway
         run: |
@@ -360,20 +416,20 @@ jobs:
 
       - name: Run e2e validation
         env:
-          MODEL: HuggingFaceTB/SmolLM2-135M-Instruct
+          MODEL: ${{ matrix.model_id }}
         run: uv run test/e2e/validate.py
 
       - name: Add alias to the Model
         run: |
-          kubectl patch model smollm2-135m \
+          kubectl patch model ${{ matrix.model_name }} \
             --namespace thalamus \
             --type merge \
-            -p '{"spec":{"aliases":["HuggingFaceTB/SmolLM2-135M-Instruct-e2e"]}}'
+            -p '{"spec":{"aliases":["${{ matrix.model_id }}-e2e"]}}'
 
-          generation="$(kubectl get model smollm2-135m \
+          generation="$(kubectl get model ${{ matrix.model_name }} \
             --namespace thalamus \
             -o jsonpath='{.metadata.generation}')"
-          kubectl wait model/smollm2-135m \
+          kubectl wait model/${{ matrix.model_name }} \
             --namespace thalamus \
             --for=jsonpath='{.status.conditions[?(@.type=="Ready")].observedGeneration}'="$generation" \
             --for=condition=Ready \
@@ -381,12 +437,12 @@ jobs:
 
       - name: Run e2e validation with alias
         env:
-          MODEL: HuggingFaceTB/SmolLM2-135M-Instruct-e2e
+          MODEL: ${{ matrix.model_id }}-e2e
         run: uv run test/e2e/validate.py
 
       - name: Assert old model name is no longer served
         env:
-          MODEL: HuggingFaceTB/SmolLM2-135M-Instruct
+          MODEL: ${{ matrix.model_id }}
         run: |
           # /v1/models returns 200 even when the model is absent.
           if uv run test/e2e/validate.py models; then
@@ -404,6 +460,27 @@ jobs:
             fi
           done
           echo "PASS: base model name is absent from /v1/models and rejected with 404"
+
+      - name: Verify uninstall removes models and CRDs
+        run: |
+          helm uninstall thalamus --namespace thalamus --wait --timeout 5m
+
+          for crd in models.thalamus.cloud modelartifacts.thalamus.cloud; do
+            if kubectl get crd "$crd" >/dev/null 2>&1; then
+              echo "FAIL: $crd still exists after helm uninstall"
+              kubectl get crd "$crd" -o yaml
+              exit 1
+            fi
+          done
+
+          for kind in serviceaccount role rolebinding job; do
+            if kubectl -n thalamus get "$kind" thalamus-cleanup >/dev/null 2>&1; then
+              echo "FAIL: cleanup $kind was left behind after helm uninstall"
+              exit 1
+            fi
+          done
+
+          echo "PASS: uninstall released the artifact finalizers and removed the CRDs"
 
       - name: Debug on failure
         if: failure()
@@ -440,8 +517,8 @@ jobs:
 
       - name: Upload debug logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-inference-debug-logs
+          name: e2e-inference-debug-logs-${{ matrix.scenario }}
           path: debug-logs/
           retention-days: 1
