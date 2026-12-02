@@ -18,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	inferencev1 "sigs.k8s.io/gateway-api-inference-extension/api/v1"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
@@ -77,19 +78,22 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		status.Identifiers = nil
 	}
 	meta.SetStatusCondition(&status.Conditions, artifactReadyCondition(model, artifact))
-	model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonSynced, "latest model state is applied")
 
 	ready := serving
 	if !usable {
 		ready.ObservedGeneration = lastAppliedGeneration(before.Status.Conditions)
 	}
 	if reconcileErr != nil {
-		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
 		ready = modelCondition(model, v1alpha1.ModelConditionReady, metav1.ConditionFalse,
 			v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
 	}
 	meta.SetStatusCondition(&status.Conditions, ready)
 	model.Status = status
+
+	model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonSynced, "latest model state is applied")
+	if reconcileErr != nil {
+		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
+	}
 
 	var patchErr error
 	statusPatched, err := patchStatusIfChanged(ctx, r.Client, before, model)

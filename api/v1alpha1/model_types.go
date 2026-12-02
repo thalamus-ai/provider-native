@@ -26,6 +26,8 @@ const (
 // ModelReason identifies the reason for a Model's Ready condition.
 type ModelReason string
 
+func (r ModelReason) String() string { return string(r) }
+
 const (
 	ModelReasonReady                     ModelReason = "Ready"
 	ModelReasonEngineNotReady            ModelReason = "EngineNotReady"
@@ -45,6 +47,8 @@ const (
 
 // ModelArtifactReason identifies the reason for a Model's ArtifactReady condition.
 type ModelArtifactReason string
+
+func (r ModelArtifactReason) String() string { return string(r) }
 
 const (
 	ModelArtifactReasonReady       ModelArtifactReason = "ArtifactReady"
@@ -184,7 +188,7 @@ func (m *Model) SetReady(status metav1.ConditionStatus, reason ModelReason, mess
 // SetSynced updates the Model's Synced condition in place without patching the status.
 func (m *Model) SetSynced(status metav1.ConditionStatus, reason ModelReason, message string) {
 	meta.SetStatusCondition(&m.Status.Conditions, metav1.Condition{
-		Type:               ModelConditionSynced,
+		Type:               string(ModelConditionSynced),
 		Status:             status,
 		Reason:             string(reason),
 		Message:            message,

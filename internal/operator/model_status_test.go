@@ -583,17 +583,16 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 
 			updated := &v1alpha1.Model{}
 			testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-			tc.wantReady.assert(t, updated)
+			wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
 			if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
 				t.Errorf("identifiers changed after apply failure:\ngot:  %v\nwant: %v", updated.Status.Identifiers, model.Status.Identifiers)
 			}
 
-			wantCondition{v1alpha1.ModelConditionSynced, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
-			synced := meta.FindStatusCondition(updated.Status.Conditions, v1alpha1.ModelConditionSynced)
+			synced := wantCondition{v1alpha1.ModelConditionSynced, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
 			if !strings.Contains(synced.Message, applyErr.Error()) {
 				t.Errorf("Synced message %q does not contain the cause %q", synced.Message, applyErr.Error())
 			}
-			assertModelCondition(t, updated, v1alpha1.ModelConditionArtifactReady, metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady)
+			wantCondition{v1alpha1.ModelConditionArtifactReady, true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
 		})
 	}
 }
@@ -619,12 +618,7 @@ func TestSyncHTTPRouteCondition_StaleMatches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sync http route condition: %v", err)
 	}
-	if condition.Status != metav1.ConditionFalse {
-		t.Fatalf("expected a route with stale matches to be not ready, got %+v", condition)
-	}
-	if condition.Reason != string(v1alpha1.ModelReasonHTTPRouteNotAccepted) {
-		t.Errorf("Ready condition: %+v, want reason %q", condition, v1alpha1.ModelReasonHTTPRouteNotAccepted)
-	}
+	meta.SetStatusCondition(&model.Status.Conditions, condition)
 	wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonHTTPRouteNotAccepted}.assert(t, model)
 }
 

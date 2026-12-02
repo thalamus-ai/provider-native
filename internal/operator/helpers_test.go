@@ -2,10 +2,9 @@ package operator
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -14,6 +13,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	inferencev1 "sigs.k8s.io/gateway-api-inference-extension/api/v1"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
+
+	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
 
 const (
@@ -24,14 +26,14 @@ const (
 )
 
 type wantCondition struct {
-	typ    string
+	typ    v1alpha1.ModelConditionType
 	status bool
-	reason v1alpha1.ModelReason
+	reason fmt.Stringer
 }
 
-func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) {
+func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) *metav1.Condition {
 	t.Helper()
-	cond := meta.FindStatusCondition(model.Status.Conditions, c.typ)
+	cond := meta.FindStatusCondition(model.Status.Conditions, string(c.typ))
 	if cond == nil {
 		t.Fatalf("%s condition not found on model", c.typ)
 	}
@@ -41,27 +43,32 @@ func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) {
 		wantStatus = metav1.ConditionTrue
 	}
 
-	if cond.Status != wantStatus {
-		t.Errorf("%s condition status:\ngot:  %q\nwant: %q", c.typ, cond.Status, wantStatus)
+	switch {
+	case cond.Status != wantStatus:
+		t.Errorf("%s condition status: got %q, want %q", c.typ, cond.Status, wantStatus)
+	case cond.Reason != c.reason.String():
+		t.Errorf("%s condition reason: got %q, want %q", c.typ, cond.Reason, c.reason)
+	case cond.ObservedGeneration != model.Generation:
+		t.Errorf("%s condition observedGeneration: got %d, want %d", c.typ, cond.ObservedGeneration, model.Generation)
 	}
-	if cond.Reason != string(c.reason) {
-		t.Errorf("%s condition reason:\ngot:  %q\nwant: %q", c.typ, cond.Reason, c.reason)
-	}
+
+	return cond
 }
 
 // newTestReconciler returns a ModelReconciler backed by a fake client seeded
-// with the given objects.
+// with the given objects and a default artifact for every Model.
 func newTestReconciler(t *testing.T, objs ...client.Object) (*ModelReconciler, client.Client) {
 	t.Helper()
 	s := testutil.NewScheme(t)
 	c := fake.NewClientBuilder().WithScheme(s).
-		WithObjects(objs...).
-		WithStatusSubresource(&v1alpha1.Model{}, &appsv1.Deployment{}, &inferencev1.InferencePool{}, &gatewayv1.HTTPRoute{}).
+		WithObjects(withDefaultArtifacts(objs)...).
+		WithStatusSubresource(&v1alpha1.Model{}, &v1alpha1.ModelArtifact{}, &appsv1.Deployment{}, &inferencev1.InferencePool{}, &gatewayv1.HTTPRoute{}).
 		Build()
 
 	return &ModelReconciler{
 		Client:                   c,
 		Scheme:                   s,
+		APIReader:                c,
 		GatewayName:              testGatewayName,
 		ListenerName:             testGatewayListener,
 		RouterServiceAccountName: testRouterSAName,

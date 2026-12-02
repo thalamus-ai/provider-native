@@ -189,7 +189,7 @@ func (r *ModelReconciler) syncInferencePoolCondition(ctx context.Context, model 
 	return notReadyModelCondition(model, v1alpha1.ModelReasonInferencePoolNotAccepted, fmt.Sprintf("InferencePool %s not accepted by gateway", model.EngineName())), nil
 }
 
-// syncHTTPRouteCondition checks the HTTPRoute.
+// syncHTTPRouteCondition checks the HTTPRoute and returns a respective Model condition without applying it.
 func (r *ModelReconciler) syncHTTPRouteCondition(ctx context.Context, model *v1alpha1.Model, identifiers []v1alpha1.Identifier) (metav1.Condition, error) {
 	route, err := getObject(ctx, r.Client, model.Namespace, model.EngineName(), &gatewayv1.HTTPRoute{})
 	switch {
