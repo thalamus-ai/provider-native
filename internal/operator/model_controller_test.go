@@ -581,7 +581,8 @@ func TestReconcile_MissingArtifact_DoesNotReportUnappliedChanges(t *testing.T) {
 
 	applied := &v1alpha1.Model{}
 	testutil.MustGet(t, c, model.Name, testNamespace, applied)
-	appliedGeneration := wantCondition{v1alpha1.ModelConditionReady, true, v1alpha1.ModelReasonReady}.assert(t, applied).ObservedGeneration
+	wantCondition{v1alpha1.ModelConditionReady, true, v1alpha1.ModelReasonReady}.assert(t, applied)
+	appliedGeneration := meta.FindStatusCondition(applied.Status.Conditions, string(v1alpha1.ModelConditionReady)).ObservedGeneration
 	appliedIdentifiers := slices.Clone(applied.Status.Identifiers)
 
 	removeArtifact(t, c, artifact.Name, testNamespace)
@@ -606,7 +607,16 @@ func TestReconcile_MissingArtifact_DoesNotReportUnappliedChanges(t *testing.T) {
 
 	updated = &v1alpha1.Model{}
 	testutil.MustGet(t, c, model.Name, testNamespace, updated)
-	cond := wantCondition{v1alpha1.ModelConditionReady, true, v1alpha1.ModelReasonReady}.assert(t, updated)
+	// The condition must be stale: with the artifact gone the new generation is not applied
+	// wantCondition.assert() will fail here, hence duplication
+	cond := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionReady))
+	if cond == nil {
+		t.Fatal("Ready condition not found")
+	}
+	if cond.Status != metav1.ConditionTrue || cond.Reason != v1alpha1.ModelReasonReady.String() {
+		t.Errorf("Ready condition: status=%s reason=%s, want status=%s reason=%s",
+			cond.Status, cond.Reason, metav1.ConditionTrue, v1alpha1.ModelReasonReady)
+	}
 	if cond.ObservedGeneration != appliedGeneration {
 		t.Errorf("Ready observedGeneration: %d, want last applied generation %d", cond.ObservedGeneration, appliedGeneration)
 	}

@@ -588,7 +588,8 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 				t.Errorf("identifiers changed after apply failure:\ngot:  %v\nwant: %v", updated.Status.Identifiers, model.Status.Identifiers)
 			}
 
-			synced := wantCondition{v1alpha1.ModelConditionSynced, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
+			wantCondition{v1alpha1.ModelConditionSynced, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
+			synced := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionSynced))
 			if !strings.Contains(synced.Message, applyErr.Error()) {
 				t.Errorf("Synced message %q does not contain the cause %q", synced.Message, applyErr.Error())
 			}

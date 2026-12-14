@@ -31,7 +31,7 @@ type wantCondition struct {
 	reason fmt.Stringer
 }
 
-func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) *metav1.Condition {
+func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) {
 	t.Helper()
 	cond := meta.FindStatusCondition(model.Status.Conditions, string(c.typ))
 	if cond == nil {
@@ -51,8 +51,6 @@ func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) *metav1.Condi
 	case cond.ObservedGeneration != model.Generation:
 		t.Errorf("%s condition observedGeneration: got %d, want %d", c.typ, cond.ObservedGeneration, model.Generation)
 	}
-
-	return cond
 }
 
 // newTestReconciler returns a ModelReconciler backed by a fake client seeded
