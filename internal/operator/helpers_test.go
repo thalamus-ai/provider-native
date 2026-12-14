@@ -73,6 +73,24 @@ func newTestReconciler(t *testing.T, objs ...client.Object) (*ModelReconciler, c
 	}, c
 }
 
+// newReadyDefaultModel seeds a reconciler with a Model and its ready artifact,
+// reconciles, marks all child resources ready, and reconciles again so the
+// model reports Ready=True.
+func newReadyDefaultModel(t *testing.T) (*v1alpha1.Model, *v1alpha1.ModelArtifact, *ModelReconciler, client.Client) {
+	t.Helper()
+	model, artifact := testutil.Fixture("tiny-llm", testNamespace).Build()
+	r, c := newTestReconciler(t, model, artifact)
+
+	reconcileModelOnce(t, r, "tiny-llm")
+	markDeploymentReady(t, c, model.EngineName())
+	markDeploymentReady(t, c, model.EPPName())
+	markInferencePoolReady(t, c, model.EngineName())
+	markHTTPRouteReady(t, c, model.EngineName())
+	reconcileModelOnce(t, r, "tiny-llm")
+
+	return model, artifact, r, c
+}
+
 // reconcileModelOnce runs a single reconciliation for the named Model and fails
 // the test if Reconcile returns an error, model is absent or Synced condition is not met.
 func reconcileModelOnce(t *testing.T, r *ModelReconciler, name string) ctrl.Result {

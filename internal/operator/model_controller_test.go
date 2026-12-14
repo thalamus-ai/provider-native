@@ -536,15 +536,7 @@ func TestReconcile_MissingArtifact(t *testing.T) {
 }
 
 func TestReconcile_MissingArtifact_KeepsServing(t *testing.T) {
-	model, artifact := testutil.Fixture("tiny-llm", testNamespace).Build()
-	r, c := newTestReconciler(t, model, artifact)
-
-	reconcileModelOnce(t, r, "tiny-llm")
-	markDeploymentReady(t, c, model.EngineName())
-	markDeploymentReady(t, c, model.EPPName())
-	markInferencePoolReady(t, c, model.EngineName())
-	markHTTPRouteReady(t, c, model.EngineName())
-	reconcileModelOnce(t, r, "tiny-llm")
+	model, artifact, r, c := newReadyDefaultModel(t)
 
 	removeArtifact(t, c, artifact.Name, testNamespace)
 	reconcileModelOnce(t, r, "tiny-llm")
@@ -569,15 +561,7 @@ func TestReconcile_MissingArtifact_KeepsServing(t *testing.T) {
 }
 
 func TestReconcile_MissingArtifact_DoesNotReportUnappliedChanges(t *testing.T) {
-	model, artifact := testutil.Fixture("tiny-llm", testNamespace).Build()
-	r, c := newTestReconciler(t, model, artifact)
-
-	reconcileModelOnce(t, r, "tiny-llm")
-	markDeploymentReady(t, c, model.EngineName())
-	markDeploymentReady(t, c, model.EPPName())
-	markInferencePoolReady(t, c, model.EngineName())
-	markHTTPRouteReady(t, c, model.EngineName())
-	reconcileModelOnce(t, r, "tiny-llm")
+	model, artifact, r, c := newReadyDefaultModel(t)
 
 	applied := &v1alpha1.Model{}
 	testutil.MustGet(t, c, model.Name, testNamespace, applied)
@@ -657,15 +641,7 @@ func TestReconcile_MissingArtifact_ScaleToZero(t *testing.T) {
 }
 
 func TestReconcile_TerminatingArtifact(t *testing.T) {
-	model, artifact := testutil.Fixture("tiny-llm", testNamespace).Build()
-	r, c := newTestReconciler(t, model, artifact)
-
-	reconcileModelOnce(t, r, "tiny-llm")
-	markDeploymentReady(t, c, model.EngineName())
-	markDeploymentReady(t, c, model.EPPName())
-	markInferencePoolReady(t, c, model.EngineName())
-	markHTTPRouteReady(t, c, model.EngineName())
-	reconcileModelOnce(t, r, "tiny-llm")
+	model, artifact, r, c := newReadyDefaultModel(t)
 
 	markArtifactTerminating(t, c, artifact.Name, testNamespace)
 	reconcileModelOnce(t, r, "tiny-llm")
