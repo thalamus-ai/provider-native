@@ -38,10 +38,10 @@ including GHCR, Keppel, or a sovereign registry of our choice, and have
 ## OCM Signature Validation
 
 To prove the provenance of weights delivered through the OCI path, we packaged
-the demo models into a single signed OCM component, a "model catalogue" that
+the demo models into a single signed OCM component, a "model catalog" that
 references existing ModelPack OCI artifacts. One signature vouches for the whole
 set and is verified before any weight is pulled. The component is also a single
-unit of transfer, so the entire catalogue can be moved into an air-gapped
+unit of transfer, so the entire catalog can be moved into an air-gapped
 environment in one transfer, arriving as a verified component.
 
 [Read full post →](/ipcei-cis-workshop/2026-11/ocm-signature-validation)

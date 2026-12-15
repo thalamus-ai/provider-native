@@ -55,7 +55,7 @@ Once the signed component is pushed, resolving and extracting a model is two ste
 
 1. The OCM CLI obtains the component version in order to read the image reference
 of the model we want out of the component descriptor. In this example it is the
-first model of the catalogue:
+first model of the catalog:
 
 ```bash
 REF=your.registry/org-name/component-descriptors/sap.com/model-catalog:1.0.0
