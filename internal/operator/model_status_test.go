@@ -29,7 +29,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 	cases := []struct {
 		name    string
 		prepare func(*testing.T, client.Client, *v1alpha1.Model)
-		want    wantCondition
+		want    wantReady
 	}{
 		{
 			name: "ready when all components are ready",
@@ -39,7 +39,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: true, reason: v1alpha1.ModelReasonReady},
+			want: wantReady{status: true, reason: v1alpha1.ModelReasonReady},
 		},
 		{
 			name: "not ready when engine deployment is not ready",
@@ -48,7 +48,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
 		},
 		{
 			name: "not ready when epp deployment is not ready",
@@ -57,7 +57,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEPPNotReady},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEPPNotReady},
 		},
 		{
 			name: "not ready when inference pool is not accepted",
@@ -66,7 +66,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markDeploymentReady(t, c, m.EPPName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
 		},
 		{
 			name: "not ready when http route is not accepted",
@@ -75,7 +75,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markDeploymentReady(t, c, m.EPPName())
 				markInferencePoolReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
 		},
 		{
 			name: "not ready when engine deployment observed generation is stale",
@@ -91,7 +91,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
 		},
 		{
 			name: "not ready when http route acceptance is pending",
@@ -106,7 +106,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "pending",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
 		},
 		{
 			name: "not ready when inference pool is not requested",
@@ -120,7 +120,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "not requested",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
 		},
 		{
 			name: "not ready when engine deployment has a replica failure",
@@ -132,7 +132,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "replica creation failed",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEngineDeploymentFailed},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEngineDeploymentFailed},
 		},
 		{
 			name: "not ready when engine deployment progress deadline is exceeded",
@@ -144,7 +144,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "progress deadline exceeded",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEngineDeploymentFailed},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEngineDeploymentFailed},
 		},
 		{
 			name: "ready when engine deployment progress deadline exceeded but still available",
@@ -154,7 +154,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: true, reason: v1alpha1.ModelReasonReady},
+			want: wantReady{status: true, reason: v1alpha1.ModelReasonReady},
 		},
 		{
 			name: "not ready when epp deployment has a replica failure",
@@ -167,7 +167,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "replica creation failed",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEPPDeploymentFailed},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEPPDeploymentFailed},
 		},
 		{
 			name: "not ready when epp deployment progress deadline is exceeded",
@@ -180,7 +180,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "progress deadline exceeded",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonEPPDeploymentFailed},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonEPPDeploymentFailed},
 		},
 		{
 			name: "ready when epp deployment progress deadline exceeded but still available",
@@ -190,7 +190,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				markInferencePoolReady(t, c, m.EngineName())
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: true, reason: v1alpha1.ModelReasonReady},
+			want: wantReady{status: true, reason: v1alpha1.ModelReasonReady},
 		},
 		{
 			name: "not ready when inference pool is rejected",
@@ -204,7 +204,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "not supported",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
 		},
 		{
 			name: "not ready when inference pool resolved refs are rejected",
@@ -218,7 +218,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "invalid extension ref",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
 		},
 		{
 			name: "not ready when http route is rejected",
@@ -233,7 +233,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "not allowed",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
 		},
 		{
 			name: "not ready when http route has incompatible filters",
@@ -248,7 +248,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "incompatible filters",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
 		},
 		{
 			name: "not ready when inference pool is not supported",
@@ -262,7 +262,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "not supported",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
 		},
 		{
 			name: "not ready when http route is partially invalid",
@@ -289,7 +289,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRoutePartiallyInvalid},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRoutePartiallyInvalid},
 		},
 		{
 			name: "ready when http route partially invalid condition is stale",
@@ -325,7 +325,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: true, reason: v1alpha1.ModelReasonReady},
+			want: wantReady{status: true, reason: v1alpha1.ModelReasonReady},
 		},
 		{
 			name: "not ready when http route backend is not found",
@@ -340,7 +340,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					Message: "backend not found",
 				})
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
 		},
 		{
 			name: "not ready when inference pool has one ready and one failed parent",
@@ -376,7 +376,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolRejected},
 		},
 		{
 			name: "not ready when inference pool has one ready and one pending parent",
@@ -412,7 +412,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
 		},
 		{
 			name: "not ready when http route has one ready and one failed parent",
@@ -451,7 +451,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteRejected},
 		},
 		{
 			name: "not ready when inference pool acceptance is stale",
@@ -461,7 +461,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				setGeneration(t, c, m.EngineName(), &inferencev1.InferencePool{}, 2)
 				markInferencePoolReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonInferencePoolNotAccepted},
 		},
 		{
 			name: "not ready when http route acceptance is stale",
@@ -472,7 +472,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 				setGeneration(t, c, m.EngineName(), &gatewayv1.HTTPRoute{}, 2)
 				markHTTPRouteReady(t, c, m.EngineName())
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
 		},
 		{
 			name: "not ready when http route has one ready and one pending parent",
@@ -511,7 +511,7 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 					},
 				)
 			},
-			want: wantCondition{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
+			want: wantReady{status: false, reason: v1alpha1.ModelReasonHTTPRouteNotAccepted},
 		},
 	}
 
@@ -527,7 +527,6 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 			updated := &v1alpha1.Model{}
 			testutil.MustGet(t, c, "tiny-llm", testNamespace, updated)
 
-			tc.want.typ = v1alpha1.ModelConditionReady
 			tc.want.assert(t, updated)
 		})
 	}
@@ -539,12 +538,12 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 	cases := []struct {
 		name      string
 		prepare   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model)
-		wantReady wantCondition
+		wantReady wantReady
 	}{
 		{
 			name:      "not synced and not ready when apply fails on not ready",
 			prepare:   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model) {},
-			wantReady: wantCondition{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
+			wantReady: wantReady{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
 		},
 		{
 			name: "not synced but still ready when apply fails on ready",
@@ -555,7 +554,7 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 				markHTTPRouteReady(t, c, m.EngineName())
 				reconcileModelOnce(t, r, m.Name)
 			},
-			wantReady: wantCondition{status: true, reason: v1alpha1.ModelReasonReady},
+			wantReady: wantReady{status: true, reason: v1alpha1.ModelReasonReady},
 		},
 	}
 
@@ -567,7 +566,6 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 			tc.prepare(t, r, c, model)
 
 			testutil.MustGet(t, c, model.Name, model.Namespace, model)
-			tc.wantReady.typ = v1alpha1.ModelConditionReady
 			tc.wantReady.assert(t, model)
 
 			r.Client = interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
@@ -583,17 +581,17 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 
 			updated := &v1alpha1.Model{}
 			testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-			wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
+			wantReady{false, v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError)}.assert(t, updated)
 			if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
 				t.Errorf("identifiers changed after apply failure:\ngot:  %v\nwant: %v", updated.Status.Identifiers, model.Status.Identifiers)
 			}
 
-			wantCondition{v1alpha1.ModelConditionSynced, false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
+			wantSynced{false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
 			synced := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionSynced))
 			if !strings.Contains(synced.Message, applyErr.Error()) {
 				t.Errorf("Synced message %q does not contain the cause %q", synced.Message, applyErr.Error())
 			}
-			wantCondition{v1alpha1.ModelConditionArtifactReady, true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
+			wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
 		})
 	}
 }
@@ -620,7 +618,7 @@ func TestSyncHTTPRouteCondition_StaleMatches(t *testing.T) {
 		t.Fatalf("sync http route condition: %v", err)
 	}
 	meta.SetStatusCondition(&model.Status.Conditions, condition)
-	wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonHTTPRouteNotAccepted}.assert(t, model)
+	wantReady{false, v1alpha1.ModelReasonHTTPRouteNotAccepted}.assert(t, model)
 }
 
 func markDeploymentFailed(t *testing.T, c client.Client, name string, cond appsv1.DeploymentCondition) {
@@ -718,7 +716,7 @@ func TestReconcile_ModelStatus_AvailableButIncomplete(t *testing.T) {
 	updated := &v1alpha1.Model{}
 	testutil.MustGet(t, c, "tiny-llm", testNamespace, updated)
 
-	wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonEngineNotReady}.assert(t, updated)
+	wantReady{false, v1alpha1.ModelReasonEngineNotReady}.assert(t, updated)
 }
 
 func TestDeploymentFailed(t *testing.T) {

@@ -23,10 +23,8 @@ const (
 	ModelConditionArtifactReady ModelConditionType = "ArtifactReady"
 )
 
-// ModelReadyReason identifies the reason for a Model's Ready condition.
+// ModelReadyReason identifies the reason for a Model Ready condition.
 type ModelReadyReason string
-
-func (r ModelReadyReason) String() string { return string(r) }
 
 const (
 	ModelReasonReady                     ModelReadyReason = "Ready"
@@ -45,8 +43,6 @@ const (
 // ModelSyncedReason identifies the reason for a Model's Synced condition.
 type ModelSyncedReason string
 
-func (r ModelSyncedReason) String() string { return string(r) }
-
 const (
 	ModelReasonReconcileSuccess ModelSyncedReason = "ReconcileSuccess"
 	ModelReasonReconcileError   ModelSyncedReason = "ReconcileError"
@@ -54,8 +50,6 @@ const (
 
 // ModelArtifactReason identifies the reason for a Model's ArtifactReady condition.
 type ModelArtifactReason string
-
-func (r ModelArtifactReason) String() string { return string(r) }
 
 const (
 	ModelArtifactReasonReady       ModelArtifactReason = "ArtifactReady"

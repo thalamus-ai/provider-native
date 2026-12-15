@@ -2,7 +2,6 @@ package operator
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -25,17 +24,29 @@ const (
 	testRouterSAName    = "thalamus-router"
 )
 
-type wantCondition struct {
-	typ    v1alpha1.ModelConditionType
+type wantReady = wantCondition[v1alpha1.ModelReadyReason]
+type wantSynced = wantCondition[v1alpha1.ModelSyncedReason]
+type wantArtifactReady = wantCondition[v1alpha1.ModelArtifactReason]
+
+type wantCondition[R v1alpha1.ModelReadyReason | v1alpha1.ModelSyncedReason | v1alpha1.ModelArtifactReason] struct {
 	status bool
-	reason fmt.Stringer
+	reason R
 }
 
-func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) {
+func (c wantCondition[R]) assert(t *testing.T, model *v1alpha1.Model) {
 	t.Helper()
-	cond := meta.FindStatusCondition(model.Status.Conditions, string(c.typ))
+	var typ v1alpha1.ModelConditionType
+	switch any(c.reason).(type) {
+	case v1alpha1.ModelReadyReason:
+		typ = v1alpha1.ModelConditionReady
+	case v1alpha1.ModelSyncedReason:
+		typ = v1alpha1.ModelConditionSynced
+	case v1alpha1.ModelArtifactReason:
+		typ = v1alpha1.ModelConditionArtifactReady
+	}
+	cond := meta.FindStatusCondition(model.Status.Conditions, string(typ))
 	if cond == nil {
-		t.Fatalf("%s condition not found on model", c.typ)
+		t.Fatalf("%s condition not found on model", typ)
 	}
 
 	wantStatus := metav1.ConditionFalse
@@ -45,11 +56,11 @@ func (c wantCondition) assert(t *testing.T, model *v1alpha1.Model) {
 
 	switch {
 	case cond.Status != wantStatus:
-		t.Errorf("%s condition status: got %q, want %q", c.typ, cond.Status, wantStatus)
-	case cond.Reason != c.reason.String():
-		t.Errorf("%s condition reason: got %q, want %q", c.typ, cond.Reason, c.reason)
+		t.Errorf("%s condition status: got %q, want %q", typ, cond.Status, wantStatus)
+	case cond.Reason != string(c.reason):
+		t.Errorf("%s condition reason: got %q, want %q", typ, cond.Reason, c.reason)
 	case cond.ObservedGeneration != model.Generation:
-		t.Errorf("%s condition observedGeneration: got %d, want %d", c.typ, cond.ObservedGeneration, model.Generation)
+		t.Errorf("%s condition observedGeneration: got %d, want %d", typ, cond.ObservedGeneration, model.Generation)
 	}
 }
 
@@ -104,7 +115,7 @@ func reconcileModelOnce(t *testing.T, r *ModelReconciler, name string) ctrl.Resu
 
 	model := new(v1alpha1.Model)
 	testutil.MustGet(t, r.Client, name, testNamespace, model)
-	wantCondition{v1alpha1.ModelConditionSynced, true, v1alpha1.ModelReasonReconcileSuccess}.assert(t, model)
+	wantSynced{true, v1alpha1.ModelReasonReconcileSuccess}.assert(t, model)
 
 	return res
 }
