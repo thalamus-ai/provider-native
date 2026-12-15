@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: Copyright 2026 SAP SE or an SAP affiliate company and cobaltcore-dev contributors
+SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
 
 SPDX-License-Identifier: Apache-2.0
 -->
@@ -53,7 +53,7 @@ Thalamus integrates natively with CobaltCore, Greenhouse, and the broader NeoNep
 
 **4.1** Contributors will comply with the policies of Linux Foundation Europe as may be adopted and amended from time to time. Such policies include the Linux Foundation Antitrust Policy available at [https://www.linuxfoundation.org/antitrust-policy/](https://www.linuxfoundation.org/antitrust-policy/).
 
-**4.2** The TSC will adopt a written Code of Conduct ("CoC") for the Project, which may be (i) the Code of Conduct for the Project developed and adopted by the TSC, or (ii) the Code of Conduct made available by the Sponsoring Organization for use by its Projects. The Project will comply with the CoC. In the event that the TSC has not adopted a CoC, the Linux Foundation Europe Code of Conduct will apply. The current CoC for Thalamus is the [SAP Open Source Code of Conduct](https://github.com/SAP/.github/blob/main/CODE_OF_CONDUCT.md).
+**4.2** The TSC will adopt a written Code of Conduct ("CoC") for the Project, which may be (i) the Code of Conduct for the Project developed and adopted by the TSC, or (ii) the Code of Conduct made available by the Sponsoring Organization for use by its Projects. The Project will comply with the CoC. In the event that the TSC has not adopted a CoC, the Linux Foundation Europe Code of Conduct will apply. The current CoC for Thalamus is the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 **4.3** When amending or adopting any policy applicable to the Project, Linux Foundation Europe will publish such policy, as to be inclusive of all Project participants.
 

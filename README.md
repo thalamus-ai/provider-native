@@ -1,14 +1,14 @@
 <!--
-# SPDX-FileCopyrightText: Copyright 2026 SAP SE or an SAP affiliate company and cobaltcore-dev contributors
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
 #
 # SPDX-License-Identifier: Apache-2.0
 -->
 
 Thalamus
 ========
-[![Website](https://img.shields.io/badge/docs-cobaltcore--dev.github.io%2Fthalamus-blue)](https://cobaltcore-dev.github.io/thalamus/)
-[![REUSE status](https://api.reuse.software/badge/github.com/cobaltcore-dev/thalamus)](https://api.reuse.software/info/github.com/cobaltcore-dev/thalamus)
-<a href="https://github.com/cobaltcore-dev/thalamus"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cobaltcore-dev/thalamus/main/docs/assets/logo/Thalamus_Logo_white.svg"><img align="left" width="150" height="170" src="https://raw.githubusercontent.com/cobaltcore-dev/thalamus/main/docs/assets/logo/Thalamus_Logo_black.svg"></picture></a>
+[![Website](https://img.shields.io/badge/docs-thalamus--ai.github.io%2Fprovider--native-blue)](https://thalamus-ai.github.io/provider-native/main/)
+[![REUSE status](https://api.reuse.software/badge/github.com/thalamus-ai/provider-native)](https://api.reuse.software/info/github.com/thalamus-ai/provider-native)
+<a href="https://github.com/thalamus-ai/provider-native"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_white.svg"><img align="left" width="150" height="170" src="https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg"></picture></a>
 
 Thalamus is a vendor-neutral, Kubernetes-native inference service for sovereign LLM deployments. Weights, prompts, and context are protected and stay in the deployment perimeter.
 
@@ -16,7 +16,7 @@ Thalamus is built on [llm-d](https://llm-d.ai/), [vLLM](https://vllm.ai/), the [
 
 Supports **Nvidia**, **AMD**, and **Intel** infrastructure.
 
-**Full documentation** can be found on our [website](https://cobaltcore-dev.github.io/thalamus/) covering architecture, getting started, API references, and more.
+**Full documentation** can be found on our [website](https://thalamus-ai.github.io/provider-native/main/) covering architecture, getting started, API references, and more.
 
 Thalamus integrates natively with [CobaltCore](https://cobaltcore-dev.github.io/docs/), [Greenhouse](https://github.com/cloudoperators/greenhouse) and the broader [Apeiro Reference Architecture](https://apeirora.eu) ecosystem.
 
@@ -42,7 +42,7 @@ Thalamus integrates natively with [CobaltCore](https://cobaltcore-dev.github.io/
 
 ## Support, Feedback, Contributing
 
-This project is open to feature requests/suggestions, bug reports etc. via [GitHub issues](https://github.com/cobaltcore-dev/thalamus/issues). 
+This project is open to feature requests/suggestions, bug reports etc. via [GitHub issues](https://github.com/thalamus-ai/provider-native/issues). 
 
 Contribution and feedback are encouraged and always welcome. For more information about how to contribute, the project structure, as well as additional contribution information, see our [Contribution Guidelines](CONTRIBUTING.md).
 
@@ -56,6 +56,6 @@ We as members, contributors, and leaders pledge to make participation in our com
 
 ## Licensing
 
-Copyright 2026 SAP SE or an SAP affiliate company and Thalamus contributors. Please see our [LICENSE](LICENSE) for copyright and license information. Detailed information including third-party components and their licensing/copyright information is available [via the REUSE tool](https://api.reuse.software/info/github.com/cobaltcore-dev/thalamus).
+Copyright 2026 Contributors to the Thalamus project. Please see our [LICENSE](LICENSE) for copyright and license information. Detailed information including third-party components and their licensing/copyright information is available [via the REUSE tool](https://api.reuse.software/info/github.com/thalamus-ai/provider-native).
 
 <p align="center"><img alt="Bundesministerium für Wirtschaft und Energie (BMWE)-EU funding logo" src="https://apeirora.eu/assets/img/BMWK-EU.png" width="400"/></p>

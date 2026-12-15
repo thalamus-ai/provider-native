@@ -1,4 +1,4 @@
-// Copyright SAP SE
+// Copyright Contributors to the Thalamus project
 // SPDX-License-Identifier: Apache-2.0
 
 package resources
