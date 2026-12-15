@@ -8,7 +8,7 @@ without making the central repository responsible for integrating each runtime,
 the project is being split into two planes. The core repository
 (`thalamus-ai/thalamus`) owns the provider-independent API and components common to every runtime. Each runtime is served by an independent provider: a standalone controller that translates core `Model`
 resources into runtime-specific resources and reports status back. The majority of the existing
-Thalamus implementation becomes the native runtime. The first external provider will integrate the NVIDIA Dynamo runtime.
+Thalamus implementation becomes the native runtime. The first external provider will integrate the NVIDIA Dynamo runtime. The core `Model` and `Provider` API and the first provider controllers were prototyped during the [Backend Hackathon](/backend-hackathon-2026/). The results are in the private [`thalamus-ai/thalamus`](https://github.com/thalamus-ai/thalamus) repository.
 
 ## Repository structure
 
