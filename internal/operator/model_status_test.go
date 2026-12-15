@@ -623,14 +623,6 @@ func TestSyncHTTPRouteCondition_StaleMatches(t *testing.T) {
 	wantCondition{v1alpha1.ModelConditionReady, false, v1alpha1.ModelReasonHTTPRouteNotAccepted}.assert(t, model)
 }
 
-func markDeploymentReady(t *testing.T, c client.Client, name string) {
-	t.Helper()
-	testutil.UpdateStatus(t, c, name, testNamespace, &appsv1.Deployment{}, func(dep *appsv1.Deployment) {
-		dep.Status.ReadyReplicas = 1
-		dep.Status.ObservedGeneration = dep.Generation
-	})
-}
-
 func markDeploymentFailed(t *testing.T, c client.Client, name string, cond appsv1.DeploymentCondition) {
 	t.Helper()
 	testutil.UpdateStatus(t, c, name, testNamespace, &appsv1.Deployment{}, func(dep *appsv1.Deployment) {
@@ -660,59 +652,6 @@ func markDeploymentAvailableButStalled(t *testing.T, c client.Client, name strin
 			},
 		)
 	})
-}
-
-func markInferencePoolStatus(t *testing.T, c client.Client, name string, conds ...metav1.Condition) {
-	t.Helper()
-	testutil.UpdateStatus(t, c, name, testNamespace, &inferencev1.InferencePool{}, func(pool *inferencev1.InferencePool) {
-		pool.Status.Parents = []inferencev1.ParentStatus{{
-			ParentRef:  inferencev1.ParentReference{Name: "gw"},
-			Conditions: conds,
-		}}
-	})
-}
-
-func markInferencePoolReady(t *testing.T, c client.Client, name string) {
-	t.Helper()
-	markInferencePoolStatus(t, c, name,
-		metav1.Condition{
-			Type:   string(inferencev1.InferencePoolConditionAccepted),
-			Status: metav1.ConditionTrue,
-			Reason: string(inferencev1.InferencePoolReasonAccepted),
-		},
-		metav1.Condition{
-			Type:   string(inferencev1.InferencePoolConditionResolvedRefs),
-			Status: metav1.ConditionTrue,
-			Reason: string(inferencev1.InferencePoolReasonResolvedRefs),
-		},
-	)
-}
-
-func markHTTPRouteStatus(t *testing.T, c client.Client, name string, conds ...metav1.Condition) {
-	t.Helper()
-	testutil.UpdateStatus(t, c, name, testNamespace, &gatewayv1.HTTPRoute{}, func(route *gatewayv1.HTTPRoute) {
-		route.Status.Parents = []gatewayv1.RouteParentStatus{{
-			ParentRef:      gatewayv1.ParentReference{Name: gatewayv1.ObjectName("gw")},
-			ControllerName: "test-controller",
-			Conditions:     conds,
-		}}
-	})
-}
-
-func markHTTPRouteReady(t *testing.T, c client.Client, name string) {
-	t.Helper()
-	markHTTPRouteStatus(t, c, name,
-		metav1.Condition{
-			Type:   string(gatewayv1.RouteConditionAccepted),
-			Status: metav1.ConditionTrue,
-			Reason: string(gatewayv1.RouteReasonAccepted),
-		},
-		metav1.Condition{
-			Type:   string(gatewayv1.RouteConditionResolvedRefs),
-			Status: metav1.ConditionTrue,
-			Reason: string(gatewayv1.RouteReasonResolvedRefs),
-		},
-	)
 }
 
 func markInferencePoolParents(t *testing.T, c client.Client, name string, parents ...inferencev1.ParentStatus) {

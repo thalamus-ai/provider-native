@@ -21,7 +21,7 @@ import (
 )
 
 // modelCondition builds a condition for the model's current generation.
-func modelCondition[R v1alpha1.ModelReason | v1alpha1.ModelArtifactReason](
+func modelCondition[R v1alpha1.ModelReadyReason | v1alpha1.ModelArtifactReason](
 	model *v1alpha1.Model,
 	conditionType v1alpha1.ModelConditionType,
 	status metav1.ConditionStatus,
@@ -67,7 +67,7 @@ func readyModelCondition(model *v1alpha1.Model, message string) metav1.Condition
 }
 
 // notReadyModelCondition builds a Ready=False condition.
-func notReadyModelCondition(model *v1alpha1.Model, reason v1alpha1.ModelReason, message string) metav1.Condition {
+func notReadyModelCondition(model *v1alpha1.Model, reason v1alpha1.ModelReadyReason, message string) metav1.Condition {
 	return modelCondition(model, v1alpha1.ModelConditionReady, metav1.ConditionFalse, reason, message)
 }
 
@@ -83,7 +83,7 @@ func lastAppliedGeneration(conditions []metav1.Condition) int64 {
 // non-True condition from the resource checks, or Ready=True when all pass.
 func (r *ModelReconciler) syncModelStatus(ctx context.Context, model *v1alpha1.Model, identifiers []v1alpha1.Identifier) (metav1.Condition, error) {
 	if model.Spec.Replicas == 0 {
-		return notReadyModelCondition(model, v1alpha1.ModelReasonNoReplicasDesired, "Model has no desired replicas"), nil
+		return notReadyModelCondition(model, v1alpha1.ModelReasonNoReplicasDesired, "model has no desired replicas"), nil
 	}
 
 	checks := []struct {
@@ -122,7 +122,7 @@ func (r *ModelReconciler) syncEPPCondition(ctx context.Context, model *v1alpha1.
 }
 
 // syncDeploymentCondition checks a child Deployment.
-func (r *ModelReconciler) syncDeploymentCondition(ctx context.Context, model *v1alpha1.Model, name string, notReadyReason, failedReason v1alpha1.ModelReason) (metav1.Condition, error) {
+func (r *ModelReconciler) syncDeploymentCondition(ctx context.Context, model *v1alpha1.Model, name string, notReadyReason, failedReason v1alpha1.ModelReadyReason) (metav1.Condition, error) {
 	dep, err := getObject(ctx, r.Client, model.Namespace, name, &appsv1.Deployment{})
 	switch {
 	case err != nil:
@@ -189,7 +189,7 @@ func (r *ModelReconciler) syncInferencePoolCondition(ctx context.Context, model 
 	return notReadyModelCondition(model, v1alpha1.ModelReasonInferencePoolNotAccepted, fmt.Sprintf("InferencePool %s not accepted by gateway", model.EngineName())), nil
 }
 
-// syncHTTPRouteCondition checks the HTTPRoute and returns a respective Model condition without applying it.
+// syncHTTPRouteCondition checks the HTTPRoute and returns the resulting Model condition without applying it.
 func (r *ModelReconciler) syncHTTPRouteCondition(ctx context.Context, model *v1alpha1.Model, identifiers []v1alpha1.Identifier) (metav1.Condition, error) {
 	route, err := getObject(ctx, r.Client, model.Namespace, model.EngineName(), &gatewayv1.HTTPRoute{})
 	switch {

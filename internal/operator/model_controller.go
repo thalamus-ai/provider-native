@@ -49,12 +49,18 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		return ctrl.Result{}, err
 	}
 
+	before := model.DeepCopy()
+
 	artifact, err := getObject(ctx, r.APIReader, model.Namespace, model.Spec.ArtifactRef.Name, &v1alpha1.ModelArtifact{})
 	if err != nil {
+		err = fmt.Errorf("reconcile model %s: %w", client.ObjectKeyFromObject(model), err)
+		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, err.Error())
+		if _, patchErr := patchStatusIfChanged(ctx, r.Client, before, model); patchErr != nil {
+			return ctrl.Result{}, errors.Join(err, patchErr)
+		}
 		return ctrl.Result{}, err
 	}
 
-	before := model.DeepCopy()
 	identifiers := modelIdentifiers(model, artifact)
 	usable := isArtifactUsable(artifact) || model.Spec.Replicas == 0
 	var applyErr error
@@ -83,17 +89,16 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	if !usable {
 		ready.ObservedGeneration = lastAppliedGeneration(before.Status.Conditions)
 	}
+
+	model.Status = status
 	if reconcileErr != nil {
 		ready = modelCondition(model, v1alpha1.ModelConditionReady, metav1.ConditionFalse,
-			v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
-	}
-	meta.SetStatusCondition(&status.Conditions, ready)
-	model.Status = status
-
-	model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonSynced, "latest model state is applied")
-	if reconcileErr != nil {
+			v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError), reconcileErr.Error())
 		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
+	} else {
+		model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonReconcileSuccess, "latest reconciliation succeeded")
 	}
+	meta.SetStatusCondition(&model.Status.Conditions, ready)
 
 	var patchErr error
 	statusPatched, err := patchStatusIfChanged(ctx, r.Client, before, model)
@@ -101,11 +106,11 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		patchErr = err
 	}
 	if statusPatched {
-		log.FromContext(ctx).V(levelInfo).Info("Model status changed",
+		log.FromContext(ctx).V(levelInfo).Info("model status changed",
 			"namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
 	}
 	log.FromContext(ctx).V(levelDebug).
-		Info("Reconciled model", "namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
+		Info("reconciled model", "namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
 	return ctrl.Result{}, errors.Join(reconcileErr, patchErr)
 }
 

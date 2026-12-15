@@ -23,26 +23,33 @@ const (
 	ModelConditionArtifactReady ModelConditionType = "ArtifactReady"
 )
 
-// ModelReason identifies the reason for a Model's Ready condition.
-type ModelReason string
+// ModelReadyReason identifies the reason for a Model's Ready condition.
+type ModelReadyReason string
 
-func (r ModelReason) String() string { return string(r) }
+func (r ModelReadyReason) String() string { return string(r) }
 
 const (
-	ModelReasonReady                     ModelReason = "Ready"
-	ModelReasonEngineNotReady            ModelReason = "EngineNotReady"
-	ModelReasonEngineDeploymentFailed    ModelReason = "EngineDeploymentFailed"
-	ModelReasonEPPNotReady               ModelReason = "EPPNotReady"
-	ModelReasonEPPDeploymentFailed       ModelReason = "EPPDeploymentFailed"
-	ModelReasonNoReplicasDesired         ModelReason = "NoReplicasDesired"
-	ModelReasonInferencePoolNotAccepted  ModelReason = "InferencePoolNotAccepted"
-	ModelReasonInferencePoolRejected     ModelReason = "InferencePoolRejected"
-	ModelReasonHTTPRouteNotAccepted      ModelReason = "HTTPRouteNotAccepted"
-	ModelReasonHTTPRouteRejected         ModelReason = "HTTPRouteRejected"
-	ModelReasonHTTPRoutePartiallyInvalid ModelReason = "HTTPRoutePartiallyInvalid"
+	ModelReasonReady                     ModelReadyReason = "Ready"
+	ModelReasonEngineNotReady            ModelReadyReason = "EngineNotReady"
+	ModelReasonEngineDeploymentFailed    ModelReadyReason = "EngineDeploymentFailed"
+	ModelReasonEPPNotReady               ModelReadyReason = "EPPNotReady"
+	ModelReasonEPPDeploymentFailed       ModelReadyReason = "EPPDeploymentFailed"
+	ModelReasonNoReplicasDesired         ModelReadyReason = "NoReplicasDesired"
+	ModelReasonInferencePoolNotAccepted  ModelReadyReason = "InferencePoolNotAccepted"
+	ModelReasonInferencePoolRejected     ModelReadyReason = "InferencePoolRejected"
+	ModelReasonHTTPRouteNotAccepted      ModelReadyReason = "HTTPRouteNotAccepted"
+	ModelReasonHTTPRouteRejected         ModelReadyReason = "HTTPRouteRejected"
+	ModelReasonHTTPRoutePartiallyInvalid ModelReadyReason = "HTTPRoutePartiallyInvalid"
+)
 
-	ModelReasonSynced         ModelReason = "Synced"
-	ModelReasonReconcileError ModelReason = "ReconcileError"
+// ModelSyncedReason identifies the reason for a Model's Synced condition.
+type ModelSyncedReason string
+
+func (r ModelSyncedReason) String() string { return string(r) }
+
+const (
+	ModelReasonReconcileSuccess ModelSyncedReason = "ReconcileSuccess"
+	ModelReasonReconcileError   ModelSyncedReason = "ReconcileError"
 )
 
 // ModelArtifactReason identifies the reason for a Model's ArtifactReady condition.
@@ -146,6 +153,7 @@ type ModelStatus struct {
 // +kubebuilder:resource:scope=Namespaced,shortName=mdl,categories=thalamus
 // +kubebuilder:printcolumn:name="Artifact",type="string",JSONPath=".spec.artifactRef.name"
 // +kubebuilder:printcolumn:name="Ready",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
+// +kubebuilder:printcolumn:name="Synced",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"
 // Service names must be DNS-1035 labels.
 // +kubebuilder:validation:XValidation:rule="self.metadata.name.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="metadata.name must be a DNS-1035 label (lowercase alphanumerics and '-', starting with a letter)."
@@ -175,7 +183,7 @@ func (m *Model) IsReady() bool {
 }
 
 // SetReady updates the Model's Ready condition in place without patching the status.
-func (m *Model) SetReady(status metav1.ConditionStatus, reason ModelReason, message string) {
+func (m *Model) SetReady(status metav1.ConditionStatus, reason ModelReadyReason, message string) {
 	meta.SetStatusCondition(&m.Status.Conditions, metav1.Condition{
 		Type:               string(ModelConditionReady),
 		Status:             status,
@@ -186,7 +194,7 @@ func (m *Model) SetReady(status metav1.ConditionStatus, reason ModelReason, mess
 }
 
 // SetSynced updates the Model's Synced condition in place without patching the status.
-func (m *Model) SetSynced(status metav1.ConditionStatus, reason ModelReason, message string) {
+func (m *Model) SetSynced(status metav1.ConditionStatus, reason ModelSyncedReason, message string) {
 	meta.SetStatusCondition(&m.Status.Conditions, metav1.Condition{
 		Type:               string(ModelConditionSynced),
 		Status:             status,
