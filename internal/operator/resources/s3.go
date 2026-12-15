@@ -13,35 +13,36 @@ import (
 
 const (
 	s3Image         = "public.ecr.aws/aws-cli/aws-cli:2.43.2"
-	s3DefaultRegion = "us-east-1"
+	awsAutoEndpoint = "s3.amazonaws.com"
 )
 
 // s3Container downloads weights with the AWS CLI.
 func s3Container(location, outputDir string) corev1.Container {
+	location, rawQuery, _ := strings.Cut(location, "?")
+	// Validation guarantees that region is the only query parameter.
+	region, _ := strings.CutPrefix(rawQuery, "region=")
 	endpoint, path, _ := strings.Cut(location, "/")
 	bucket, prefix, _ := strings.Cut(path, "/")
 	bucket = unescapeOrRaw(bucket)
 	prefix = strings.TrimSuffix(unescapeOrRaw(prefix), "/")
+
+	args := []string{
+		"s3", "sync",
+		"s3://" + bucket + "/" + prefix,
+		outputDir,
+		"--no-sign-request",
+	}
+	if !strings.EqualFold(strings.TrimSuffix(endpoint, "."), awsAutoEndpoint) {
+		args = append(args, "--endpoint-url", "https://"+endpoint)
+	}
+	args = append(args,
+		"--region", region,
+		"--exclude", "*",
+	)
 	return corev1.Container{
 		Image: s3Image,
-		Args: slices.Concat([]string{
-			"s3", "sync",
-			"s3://" + bucket + "/" + prefix,
-			outputDir,
-			"--no-sign-request",
-			"--endpoint-url", "https://" + endpoint,
-			"--region", s3Region(endpoint),
-			"--exclude", "*",
-		}, patternArgs("--include")),
+		Args:  slices.Concat(args, patternArgs("--include")),
 	}
-}
-
-// s3Region extracts the AWS region from the endpoint, falling back to us-east-1.
-func s3Region(endpoint string) string {
-	if label, ok := strings.CutSuffix(endpoint, ".amazonaws.com"); ok && strings.Contains(label, ".") {
-		return label[strings.LastIndex(label, ".")+1:]
-	}
-	return s3DefaultRegion
 }
 
 func unescapeOrRaw(s string) string {

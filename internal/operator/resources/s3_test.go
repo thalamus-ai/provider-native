@@ -9,7 +9,7 @@ import (
 )
 
 func TestS3Container(t *testing.T) {
-	got := s3Container("s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b", "/models/base")
+	got := s3Container("s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b?region=us-west-2", "/models/base")
 	if got.Image != s3Image {
 		t.Errorf("Image:\ngot:  %q\nwant: %q", got.Image, s3Image)
 	}
@@ -32,12 +32,36 @@ func TestS3Container(t *testing.T) {
 	}
 }
 
+func TestS3ContainerAWSAutoEndpoint(t *testing.T) {
+	for _, region := range []string{"us-west-2", "cn-north-1", "us-iso-east-1"} {
+		t.Run(region, func(t *testing.T) {
+			got := s3Container("s3.amazonaws.com/bucket/prefix?region="+region, "/models/base")
+			want := []string{
+				"s3", "sync",
+				"s3://bucket/prefix",
+				"/models/base",
+				"--no-sign-request",
+				"--region", region,
+				"--exclude", "*",
+				"--include", "*.safetensors",
+				"--include", "*.json",
+				"--include", "*.txt",
+				"--include", "*.model",
+				"--include", "*.jinja",
+			}
+			if !slices.Equal(got.Args, want) {
+				t.Errorf("Args:\ngot:  %v\nwant: %v", got.Args, want)
+			}
+		})
+	}
+}
+
 func TestS3ContainerCustomEndpoint(t *testing.T) {
-	got := s3Container("minio.example.org:9000/models/keys/a%3Fb/", "/models/base")
+	got := s3Container("minio.example.org:9000/models/keys/a%3Fb/?region=auto", "/models/base")
 	for _, want := range []string{
 		"s3://models/keys/a?b",
 		"https://minio.example.org:9000",
-		"us-east-1",
+		"auto",
 	} {
 		if !slices.Contains(got.Args, want) {
 			t.Errorf("Args missing %q: %v", want, got.Args)
@@ -45,22 +69,12 @@ func TestS3ContainerCustomEndpoint(t *testing.T) {
 	}
 }
 
-func TestS3Region(t *testing.T) {
-	for _, tt := range []struct {
-		name     string
-		endpoint string
-		want     string
-	}{
-		{"regional", "s3.us-west-2.amazonaws.com", "us-west-2"},
-		{"dualstack", "s3.dualstack.eu-west-1.amazonaws.com", "eu-west-1"},
-		{"fips", "s3-fips.us-gov-west-1.amazonaws.com", "us-gov-west-1"},
-		{"global", "s3.amazonaws.com", "us-east-1"},
-		{"custom", "minio.example.org:9000", "us-east-1"},
-		{"empty", "", "us-east-1"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := s3Region(tt.endpoint); got != tt.want {
-				t.Errorf("s3Region(%q):\ngot:  %q\nwant: %q", tt.endpoint, got, tt.want)
+func TestS3ContainerRegion(t *testing.T) {
+	for _, region := range []string{"us-west-2", "cn-north-1", "us-iso-east-1", "auto", "default"} {
+		t.Run(region, func(t *testing.T) {
+			got := s3Container("s3.example.com/bucket/prefix?region="+region, "/models/base")
+			if !slices.Contains(got.Args, region) {
+				t.Errorf("Args missing region %q: %v", region, got.Args)
 			}
 		})
 	}

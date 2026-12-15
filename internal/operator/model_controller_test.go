@@ -382,7 +382,7 @@ func TestModelIdentifiersS3(t *testing.T) {
 	model := testutil.NewModel("tiny-llm", testNamespace)
 	artifact := &v1alpha1.ModelArtifact{
 		Spec: v1alpha1.ModelArtifactSpec{
-			Base: "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b",
+			Base: "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b?region=us-west-2",
 		},
 	}
 	artifact.Generation = 1

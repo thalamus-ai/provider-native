@@ -88,11 +88,15 @@ func TestModelArtifactModelIDs(t *testing.T) {
 
 	s3 := &ModelArtifact{
 		Spec: ModelArtifactSpec{
-			Base: "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b",
+			Base:  "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b?region=us-west-2",
+			Draft: new("s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b-draft?region=us-west-2"),
 		},
 	}
 	if got, want := s3.BaseModelID(), "air-example-data/rayllm-ossci/qwen3-0.6b"; got != want {
 		t.Errorf("BaseModelID() s3:\ngot:  %q\nwant: %q", got, want)
+	}
+	if got, want := s3.DraftRepoID(), "s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b-draft"; got != want {
+		t.Errorf("DraftRepoID() s3:\ngot:  %q\nwant: %q", got, want)
 	}
 	if got, want := Identifiers(nil, s3.BaseModelID()), []Identifier{{Name: "air-example-data/rayllm-ossci/qwen3-0.6b", OwnedBy: "air-example-data"}}; !slices.Equal(got, want) {
 		t.Errorf("Identifiers() s3:\ngot:  %v\nwant: %v", got, want)

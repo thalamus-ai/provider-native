@@ -9,7 +9,7 @@ metadata:
   name: qwen3-0-6b-s3
   namespace: thalamus
 spec:
-  base: s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b
+  base: s3://s3.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b?region=us-west-2
 ---
 apiVersion: thalamus.cloud/v1alpha1
 kind: Model
