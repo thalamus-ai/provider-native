@@ -51,7 +51,7 @@ walk-through of
 
 ## Pulling a model out of the catalog
 
-Once the signed component is pushed, resolving and extracting a model is two steps.
+Once the signed component is pushed, resolving and extracting a model takes two steps.
 
 1. The OCM CLI obtains the component version in order to read the image reference
 of the model we want out of the component descriptor. In this example it is the
@@ -64,11 +64,12 @@ OUT=./model
 IMAGE=$(ocm get cv "$REF" -o json \
   | jq -r '[.[].component.resources[].access.imageReference // empty] | first // empty')
 MODEL=${IMAGE%@*}
-echo "$MODEL" # ghcr.io/modelpack/qwen-qwen2.5-0.5b-instruct:latest
+echo "$MODEL" # ghcr.io/modelpack/trl-internal-testing-tiny-qwen2forcausallm-2.5:latest
 ```
 
 2. The model itself is then fetched with `modctl fetch`,
    using the same file patterns as the artifact downloader in Thalamus:
+   
 ```bash
 modctl fetch --output "$OUT" \
   --patterns "*.safetensors" --patterns "*.json" \
