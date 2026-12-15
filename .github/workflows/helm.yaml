@@ -12,6 +12,8 @@ name: Helm Charts
   pull_request:
     branches:
       - '*'
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch: {}
 
 permissions:
@@ -27,20 +29,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
-          version: v3.22.1
+          version: v4.3.3
 
       - name: Build dependencies
-        run: helm dependency build helm/thalamus
+        run: helm dependency build helm/provider-native
 
       - name: Lint
-        run: helm lint helm/thalamus
+        run: helm lint helm/provider-native
 
   publish:
     name: Publish
@@ -52,22 +54,22 @@ jobs:
       packages: write
     steps:
       - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
-          version: v3.22.1
+          version: v4.3.3
 
       - name: Build dependencies
-        run: helm dependency build helm/thalamus
+        run: helm dependency build helm/provider-native
 
       # Same tag strategy as the Docker workflow, so chart tags match image tags.
       - name: Compute image tags
         id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           tags: |
             type=ref,event=branch
@@ -78,7 +80,9 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Helm login to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.repository_owner }} --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u ${{ github.repository_owner }} --password-stdin
 
       # Tags that are not valid semver (branch, latest, SHA) are published as
       # 0.0.0-<tag> so they remain selectable via --version.
@@ -95,9 +99,9 @@ jobs:
             else
               version="0.0.0-${tag}"
             fi
-            helm package "helm/thalamus" -d "${dist}" \
+            helm package "helm/provider-native" -d "${dist}" \
               --version "${version}" --app-version "${tag}"
-            helm push "${dist}/thalamus-${version}.tgz" \
+            helm push "${dist}/provider-native-${version}.tgz" \
               "oci://ghcr.io/${{ github.repository_owner }}/charts"
-            echo "Pushed oci://ghcr.io/${{ github.repository_owner }}/charts/thalamus:${version} (appVersion ${tag})"
+            echo "Pushed oci://ghcr.io/${{ github.repository_owner }}/charts/provider-native:${version} (appVersion ${tag})"
           done <<< "${TAGS}"

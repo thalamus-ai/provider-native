@@ -7,15 +7,15 @@ hero:
   tagline: >
     A sovereign, vendor-neutral, and Kubernetes-native inference service based on vLLM, llm-d, the Gateway API inference extension, and Cortex.
   image:
-    src: https://raw.githubusercontent.com/cobaltcore-dev/thalamus/main/docs/assets/logo/Thalamus_Logo_black.svg
-    alt: CobaltCore
+    src: https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg
+    alt: Thalamus
   actions:
     - theme: brand
       text: Get Started
       link: /getting-started
     - theme: alt
       text: View on GitHub
-      link: https://github.com/cobaltcore-dev/thalamus
+      link: https://github.com/thalamus-ai/provider-native
 
 features:
   - icon: 🎬
@@ -28,12 +28,12 @@ features:
     linkText: Watch the demo
 
   - icon: 🛠️
-    title: IPCEI-CIS Hackathon
+    title: IPCEI-CIS Workshop
     details: >
-      Highlights from our July 2026 hackathon in Potsdam: a Naira plugin for
-      Thalamus and two Open Component Model integrations for packaging the
-      stack and distributing model weights.
-    link: /ipcei-cis-workshop-2026/
+      Highlights from our 2026 hackathons in Potsdam: a model artifact
+      lifecycle with OCI-native model distribution, Open Component Model
+      integrations, and a Naira plugin for Thalamus.
+    link: /ipcei-cis-workshop/
     linkText: Read more
 
   - icon: 🔌

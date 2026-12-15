@@ -7,14 +7,6 @@ name: Cortex Agents
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize]
-  pull_request:
-    types: [opened, synchronize, reopened]
-  issue_comment: # zizmor: ignore[dangerous-triggers]
-    types: [created]
-  issues:
-    types: [opened, assigned]
-  pull_request_review_comment:
-    types: [created]
   schedule:
     - cron: "0 6 * * 1"  # 06:00 UTC every Monday — bugfinder + docswriter
   workflow_dispatch:
@@ -25,14 +17,13 @@ on:
         default: ""
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
-  issues: write
   id-token: write
 
 jobs:
   cortex-agents:
-    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
+    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@04498ac9fad03dcbfc9988747946953a2376aadf
     secrets:
       AICORE_RESOURCE_GROUP: ${{ secrets.AICORE_RESOURCE_GROUP }}
       AICORE_BASE_URL: ${{ secrets.AICORE_BASE_URL }}
