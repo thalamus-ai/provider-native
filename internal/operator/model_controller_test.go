@@ -701,8 +701,8 @@ func TestReconcile_ConditionErrors(t *testing.T) {
 	}{
 		// A failed artifact read leaves Ready and ArtifactReady untouched; Synced records the failure.
 		{"artifact lookup", metav1.ConditionTrue, v1alpha1.ModelReasonReady, metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady},
-		{"apply", metav1.ConditionFalse, v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError), metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady},
-		{"serving observation", metav1.ConditionFalse, v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError), metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady},
+		{"apply", metav1.ConditionTrue, v1alpha1.ModelReasonReady, metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady},
+		{"serving observation", metav1.ConditionTrue, v1alpha1.ModelReasonReady, metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

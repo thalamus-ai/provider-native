@@ -53,68 +53,73 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 
 	artifact, err := getObject(ctx, r.APIReader, model.Namespace, model.Spec.ArtifactRef.Name, &v1alpha1.ModelArtifact{})
 	if err != nil {
-		err = fmt.Errorf("reconcile model %s: %w", client.ObjectKeyFromObject(model), err)
-		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, err.Error())
-		if _, patchErr := patchStatusIfChanged(ctx, r.Client, before, model); patchErr != nil {
-			return ctrl.Result{}, errors.Join(err, patchErr)
-		}
-		return ctrl.Result{}, err
+		return r.setSyncedOnError(ctx, err, before, model)
 	}
 
-	identifiers := modelIdentifiers(model, artifact)
+	identifiers := getModelIdentifiers(model, artifact)
 	usable := isArtifactUsable(artifact) || model.Spec.Replicas == 0
 	var applyErr error
 	if usable {
 		applyErr = r.apply(ctx, model, artifact, identifiers)
 	}
 
-	serving, observeErr := r.syncModelStatus(ctx, model, identifiers)
-
-	reconcileErr := errors.Join(applyErr, observeErr)
-	if reconcileErr != nil {
-		reconcileErr = fmt.Errorf("reconcile model %s: %w", client.ObjectKeyFromObject(model), reconcileErr)
+	ready, observeErr := r.syncModelStatus(ctx, model, identifiers)
+	if err = errors.Join(applyErr, observeErr); err != nil {
+		return r.setSyncedOnError(ctx, err, before, model)
 	}
-
-	status := *before.Status.DeepCopy()
-	// Publish identifiers only once routing serves them.
-	switch {
-	case serving.Status == metav1.ConditionTrue:
-		status.Identifiers = identifiers
-	case model.Spec.Replicas == 0:
-		status.Identifiers = nil
-	}
-	meta.SetStatusCondition(&status.Conditions, artifactReadyCondition(model, artifact))
-
-	ready := serving
 	if !usable {
 		ready.ObservedGeneration = lastAppliedGeneration(before.Status.Conditions)
 	}
 
-	model.Status = status
-	if reconcileErr != nil {
-		ready = modelCondition(model, v1alpha1.ModelConditionReady, metav1.ConditionFalse,
-			v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError), reconcileErr.Error())
-		model.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, reconcileErr.Error())
-	} else {
-		model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonReconcileSuccess, "latest reconciliation succeeded")
-	}
+	model.Status = publishIdentifiers(model, artifact, ready.Status, identifiers)
 	meta.SetStatusCondition(&model.Status.Conditions, ready)
+	model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonReconcileSuccess, "latest reconciliation succeeded")
 
-	var patchErr error
-	statusPatched, err := patchStatusIfChanged(ctx, r.Client, before, model)
+	log.FromContext(ctx).V(levelDebug).
+		Info("reconciled model", "namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
+	return ctrl.Result{}, errors.Join(err, r.patchModelStatus(ctx, before, model))
+}
+
+func (r *ModelReconciler) patchModelStatus(
+	ctx context.Context, before, model *v1alpha1.Model,
+) error {
+	changed, err := patchStatusIfChanged(ctx, r.Client, before, model)
 	if err != nil {
-		patchErr = err
+		return err
 	}
-	if statusPatched {
+	if changed {
 		log.FromContext(ctx).V(levelInfo).Info("model status changed",
 			"namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
 	}
-	log.FromContext(ctx).V(levelDebug).
-		Info("reconciled model", "namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
-	return ctrl.Result{}, errors.Join(reconcileErr, patchErr)
+	return nil
 }
 
-func modelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
+func (r *ModelReconciler) setSyncedOnError(ctx context.Context, err error, before, after *v1alpha1.Model) (ctrl.Result, error) {
+	err = fmt.Errorf("reconcile model %s: %w", client.ObjectKeyFromObject(after), err)
+	after.SetSynced(metav1.ConditionFalse, v1alpha1.ModelReasonReconcileError, err.Error())
+	return ctrl.Result{}, errors.Join(err, r.patchModelStatus(ctx, before, after))
+}
+
+// publishIdentifiers returns a copy of status with published names and the artifact readiness condition.
+func publishIdentifiers(
+	model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact,
+	ready metav1.ConditionStatus, identifiers []v1alpha1.Identifier,
+) v1alpha1.ModelStatus {
+
+	status := *model.Status.DeepCopy()
+
+	switch {
+	case ready == metav1.ConditionTrue:
+		status.Identifiers = identifiers
+	case model.Spec.Replicas == 0:
+		status.Identifiers = nil
+	}
+
+	meta.SetStatusCondition(&status.Conditions, artifactReadyCondition(model, artifact))
+	return status
+}
+
+func getModelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
 	if isArtifactUsable(artifact) {
 		return v1alpha1.Identifiers(model.Spec.Aliases, artifact.BaseRepoID())
 	}

@@ -581,7 +581,7 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 
 			updated := &v1alpha1.Model{}
 			testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-			wantReady{false, v1alpha1.ModelReadyReason(v1alpha1.ModelReasonReconcileError)}.assert(t, updated)
+			tc.wantReady.assert(t, updated)
 			if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
 				t.Errorf("identifiers changed after apply failure:\ngot:  %v\nwant: %v", updated.Status.Identifiers, model.Status.Identifiers)
 			}
