@@ -1,0 +1,55 @@
+# Copyright SAP SE
+# SPDX-License-Identifier: Apache-2.0
+
+# A small CPU-suitable Model serving the OpenAI /v1/decisions API,
+# for local development and the E2E validation suite.
+---
+apiVersion: thalamus.cloud/v1alpha1
+kind: ModelArtifact
+metadata:
+  name: qwen3-0-6b-decisions
+  namespace: thalamus
+spec:
+  base: hf://Qwen/Qwen3-0.6B
+---
+apiVersion: thalamus.cloud/v1alpha1
+kind: Model
+metadata:
+  name: qwen3-0-6b-decisions
+  namespace: thalamus
+spec:
+  replicas: 1
+  artifactRef:
+    name: qwen3-0-6b-decisions
+  serving:
+    engine:
+      containers:
+        - name: engine
+          image: docker.io/vllm/vllm-openai-cpu:v0.33.0
+          args:
+            - --max-model-len=2048
+            - --max-num-seqs=1
+            - --enforce-eager
+          env:
+            - name: VLLM_CPU_KVCACHE_SPACE
+              value: "1"
+            - name: VLLM_CPU_OMP_THREADS_BIND
+              value: nobind
+          resources:
+            requests:
+              cpu: 2000m
+              memory: 4Gi
+            limits:
+              cpu: 4000m
+              memory: 8Gi
+    router:
+      containers:
+        - name: router
+          image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v1.0.0
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 200m
+              memory: 512Mi

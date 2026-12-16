@@ -63,6 +63,7 @@ func TestBuildAIBackend(t *testing.T) {
 		"/v1/chat/completions": agentgatewayv1alpha1.RouteTypeCompletions,
 		"/v1/messages":         agentgatewayv1alpha1.RouteTypeMessages,
 		"/v1/responses":        agentgatewayv1alpha1.RouteTypeResponses,
+		"/v1/decisions":        agentgatewayv1alpha1.RouteTypeDetect,
 		"/v1/embeddings":       agentgatewayv1alpha1.RouteTypeEmbeddings,
 		"/v1/rerank":           agentgatewayv1alpha1.RouteTypeRerank,
 		"/v2/rerank":           agentgatewayv1alpha1.RouteTypeRerank,

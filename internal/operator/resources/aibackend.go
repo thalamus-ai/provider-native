@@ -19,6 +19,9 @@ var modelRoutes = []struct {
 	{path: "/v1/chat/completions", rType: agentgatewayv1alpha1.RouteTypeCompletions},
 	{path: "/v1/messages", rType: agentgatewayv1alpha1.RouteTypeMessages},
 	{path: "/v1/responses", rType: agentgatewayv1alpha1.RouteTypeResponses},
+	// TODO(#294): migrate to RouteTypeDecisions
+	// https://github.com/thalamus-ai/provider-native/pull/294
+	{path: "/v1/decisions", rType: agentgatewayv1alpha1.RouteTypeDetect},
 	{path: "/v1/embeddings", rType: agentgatewayv1alpha1.RouteTypeEmbeddings},
 	{path: "/v1/rerank", rType: agentgatewayv1alpha1.RouteTypeRerank},
 	{path: "/v2/rerank", rType: agentgatewayv1alpha1.RouteTypeRerank},

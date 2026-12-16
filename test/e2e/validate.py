@@ -6,11 +6,12 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "anthropic>=0.49",
-#   "openai>=2,<3",
+#   "openai>=3.26,<4",
 # ]
 # ///
 
 import argparse
+import math
 import os
 import sys
 from collections.abc import Callable
@@ -81,11 +82,85 @@ def check_messages(_: OpenAI, anthropic_client: Anthropic, model: str) -> None:
     print(f"PASS: POST /v1/messages -> {content!r}")
 
 
+def check_decisions(openai_client: OpenAI, _: Anthropic, model: str) -> None:
+    decision = openai_client.decisions.create(
+        model=model,
+        input=(
+            "Our checkout started returning errors for every customer and orders are blocked."
+        ),
+        questions=[
+            {
+                "type": "predicate",
+                "name": "outage",
+                "instructions": "Is a service down?",
+            },
+            {
+                "type": "choice",
+                "name": "team",
+                "instructions": "Which team should handle the message?",
+                "choices": [
+                    {"value": "billing", "description": "Payments or invoices."},
+                    {"value": "technical", "description": "Bugs or outages."},
+                ],
+            },
+            {
+                "type": "score",
+                "name": "urgency",
+                "instructions": "How urgent is the issue?",
+                "levels": [
+                    {"label": "Can wait"},
+                    {"label": "This week"},
+                    {"label": "Today"},
+                ],
+            },
+        ],
+    )
+    answers = decision.answers
+    assert [answer.type for answer in answers] == [
+        "predicate",
+        "choice",
+        "score",
+    ], answers
+
+    predicate, choice, score = answers
+    assert predicate.name == "outage", predicate
+    assert 0.0 <= predicate.probability <= 1.0, predicate
+
+    assert choice.name == "team", choice
+    assert choice.choice in {"billing", "technical"}, choice
+    assert {option.value for option in choice.probabilities} == {
+        "billing",
+        "technical",
+    }, choice
+    assert math.isclose(
+        sum(option.probability for option in choice.probabilities),
+        1.0,
+        abs_tol=0.01,
+    ), choice
+    assert 0.0 <= choice.confidence <= 1.0, choice
+
+    assert score.name == "urgency", score
+    assert 0.0 <= score.score <= 2.0, score
+    assert [level.label for level in score.probabilities] == [
+        "Can wait",
+        "This week",
+        "Today",
+    ], score
+    assert 0.0 <= score.confidence <= 1.0, score
+
+    assert decision.usage.input_tokens > 0, decision.usage
+    print(
+        f"PASS: POST /v1/decisions -> team={choice.choice!r}, "
+        f"outage={predicate.probability:.3f}, urgency={score.score:.2f}"
+    )
+
+
 CHECKS: dict[str, Check] = {
     "models": Check("GET /v1/models", check_models),
     "completions": Check("POST /v1/chat/completions", check_completions),
     "responses": Check("POST /v1/responses", check_responses),
     "messages": Check("POST /v1/messages", check_messages),
+    "decisions": Check("POST /v1/decisions", check_decisions),
 }
 
 
@@ -97,6 +172,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "examples:\n"
             "  validate.py models\n"
             "  validate.py completions responses\n"
+            "  validate.py decisions\n"
             "  validate.py --skip messages"
         ),
     )

@@ -301,22 +301,32 @@ jobs:
             example: examples/model-smollm2-cpu.yaml
             model_name: smollm2-135m
             model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+            checks: --skip decisions
           - scenario: speculative-decoding
             example: examples/model-smollm2-360m-spec-cpu.yaml
             model_name: smollm2-360m-spec
             model_id: HuggingFaceTB/SmolLM2-360M-Instruct
+            checks: --skip decisions
           - scenario: prefetch
             example: examples/model-smollm2-cpu-prefetch.yaml
             model_name: smollm2-135m-prefetch
             model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+            checks: --skip decisions
           - scenario: modelpack
             example: examples/model-qwen2.5-0.5b-modelpack.yaml
             model_name: qwen25-0-5b-modelpack
             model_id: qwen2.5-0.5b
+            checks: --skip decisions
           - scenario: s3
             example: examples/model-qwen3-0.6b-s3-cpu.yaml
             model_name: qwen3-0-6b-s3
             model_id: air-example-data/rayllm-ossci/qwen3-0.6b
+            checks: --skip decisions
+          - scenario: decisions
+            example: examples/model-qwen3-0.6b-decisions-cpu.yaml
+            model_name: qwen3-0-6b-decisions
+            model_id: Qwen/Qwen3-0.6B
+            checks: decisions
     env:
       GATEWAY_HOST: localhost
       GATEWAY_PORT: "8080"
@@ -420,7 +430,7 @@ jobs:
       - name: Run e2e validation
         env:
           MODEL: ${{ matrix.model_id }}
-        run: uv run test/e2e/validate.py
+        run: uv run test/e2e/validate.py ${{ matrix.checks }}
 
       - name: Add alias to the Model
         run: |
@@ -441,7 +451,7 @@ jobs:
       - name: Run e2e validation with alias
         env:
           MODEL: ${{ matrix.model_id }}-e2e
-        run: uv run test/e2e/validate.py
+        run: uv run test/e2e/validate.py ${{ matrix.checks }}
 
       - name: Assert old model name is no longer served
         env:
@@ -453,8 +463,8 @@ jobs:
             exit 1
           fi
 
-          # validate.py prints the HTTP status from the SDK exception.
-          for check in completions responses messages; do
+          # validate.py prints the HTTP status from the client exception.
+          for check in completions responses messages decisions; do
             output="$(uv run test/e2e/validate.py "$check" 2>&1)" || true
             if ! grep -Fq "HTTP 404" <<< "$output"; then
               echo "FAIL: $check did not reject the base model name with 404:"
