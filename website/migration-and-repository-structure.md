@@ -34,7 +34,7 @@ The native provider owns both the translation controller and the native runtime 
 |---|---|---|
 | `Model` CRD (`native.thalamus.cloud/v1alpha1`) | Native model description with all current features. | From `cobaltcore-dev/thalamus`. |
 | `ModelArtifact` CRD (`native.thalamus.cloud/v1alpha1`) | Description of `ModelArtifact` lifecycle and distribution. Future goal: make `ModelArtifact` runtime-neutral and move it to core. | From `cobaltcore-dev/thalamus`. |
-| Core Model controller | Translates core `Model`s to native `Model`s and `ModelArtifact`s. | From Hackathon. |
+| Core Model controller | Translates core `Model`s to native `Model`s and `ModelArtifact`s. | New. |
 | Native Model controller | Reconciles native `Model`s into engine, router, ... | From `cobaltcore-dev/thalamus`. |
 | ModelArtifact controller | Reconciles artifacts and initiates download jobs. | From `cobaltcore-dev/thalamus`. |
 | Website | Pages specific to the native runtime. | From `cobaltcore-dev/thalamus`. |
