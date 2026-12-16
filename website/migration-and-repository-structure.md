@@ -10,6 +10,18 @@ the project is being split into two planes. The core repository
 resources into runtime-specific resources and reports status back. The majority of the existing
 Thalamus implementation becomes the native runtime. The first external provider will integrate the NVIDIA Dynamo runtime. The core `Model` and `Provider` API and the first provider controllers were prototyped during the [Backend Hackathon](/backend-hackathon-2026/). The results are in the private [`thalamus-ai/thalamus`](https://github.com/thalamus-ai/thalamus) repository.
 
+## Concepts
+
+| Term | Short definition |
+|---|---|
+| Thalamus | Inference Service: core + providers |
+| Core | Provider-independent API and common controllers |
+| Provider | Integration/controller that operates one runtime |
+| Runtime | Serving platform that orchestrates resources for inference (native, Dynamo, KServe, KAITO) |
+| Model | One or more instances of the same LLM type (e.g. Qwen-3.8-27B) |
+| Engine | Inference engine software that executes a model (vLLM, TensorRT-LLM, SGLang) |
+| Artifact | All files for a model, e.g. weights, tokenizer configuration |
+
 ## Repository structure
 
 ### Core: `thalamus-ai/thalamus`
