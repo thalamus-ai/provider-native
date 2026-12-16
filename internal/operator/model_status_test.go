@@ -570,6 +570,7 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 						ctx context.Context, underlying client.WithWatch,
 						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
 					) error {
+
 						if _, ok := obj.(*v1alpha1.ModelArtifact); ok {
 							return injectedErr
 						}
@@ -596,6 +597,7 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 						ctx context.Context, underlying client.WithWatch,
 						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
 					) error {
+
 						if _, ok := obj.(*appsv1.Deployment); ok {
 							return injectedErr
 						}

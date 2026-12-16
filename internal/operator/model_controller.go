@@ -83,6 +83,7 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 func (r *ModelReconciler) patchModelStatus(
 	ctx context.Context, before, model *v1alpha1.Model,
 ) error {
+
 	changed, err := patchStatusIfChanged(ctx, r.Client, before, model)
 	if err != nil {
 		return err
