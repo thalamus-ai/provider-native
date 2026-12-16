@@ -533,18 +533,20 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 }
 
 func TestReconcile_ModelConditionNotSynced(t *testing.T) {
-	states := []struct {
+	injectedErr := errors.New("API request failed")
+
+	readyCases := []struct {
 		name      string
 		prepare   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model)
 		wantReady wantReady
 	}{
 		{
-			name:      "unready",
+			name:      "not synced and not ready",
 			prepare:   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model) {},
 			wantReady: wantReady{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
 		},
 		{
-			name: "ready",
+			name: "not synced but ready",
 			prepare: func(t *testing.T, r *ModelReconciler, c client.Client, m *v1alpha1.Model) {
 				markDeploymentReady(t, c, m.EngineName())
 				markDeploymentReady(t, c, m.EPPName())
@@ -558,18 +560,18 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 
 	failures := []struct {
 		name   string
-		inject func(client.Client, error) client.Client
+		inject func(client.Client) client.Client
 	}{
 		{
 			name: "artifact lookup",
-			inject: func(c client.Client, err error) client.Client {
+			inject: func(c client.Client) client.Client {
 				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
 					Get: func(
 						ctx context.Context, underlying client.WithWatch,
 						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
 					) error {
 						if _, ok := obj.(*v1alpha1.ModelArtifact); ok {
-							return err
+							return injectedErr
 						}
 						return underlying.Get(ctx, key, obj, opts...)
 					},
@@ -578,24 +580,24 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 		},
 		{
 			name: "apply",
-			inject: func(c client.Client, err error) client.Client {
+			inject: func(c client.Client) client.Client {
 				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
 					Apply: func(context.Context, client.WithWatch, runtime.ApplyConfiguration, ...client.ApplyOption) error {
-						return err
+						return injectedErr
 					},
 				})
 			},
 		},
 		{
 			name: "serving observation",
-			inject: func(c client.Client, err error) client.Client {
+			inject: func(c client.Client) client.Client {
 				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
 					Get: func(
 						ctx context.Context, underlying client.WithWatch,
 						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
 					) error {
 						if _, ok := obj.(*appsv1.Deployment); ok {
-							return err
+							return injectedErr
 						}
 						return underlying.Get(ctx, key, obj, opts...)
 					},
@@ -604,51 +606,45 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 		},
 	}
 
-	for _, state := range states {
-		t.Run(state.name, func(t *testing.T) {
+	for _, ready := range readyCases {
+		t.Run(ready.name, func(t *testing.T) {
 			for _, failure := range failures {
 				t.Run(failure.name, func(t *testing.T) {
 					model := testutil.NewModel("tiny-llm", testNamespace)
 					model.Generation = 3
-					r, c := newTestReconciler(t, model)
+					r, cli := newTestReconciler(t, model)
 					reconcileModelOnce(t, r, model.Name)
-					state.prepare(t, r, c, model)
+					ready.prepare(t, r, cli, model)
+					testutil.MustGet(t, cli, model.Name, model.Namespace, model)
+					ready.wantReady.assert(t, model)
 
-					testutil.MustGet(t, c, model.Name, model.Namespace, model)
-					state.wantReady.assert(t, model)
+					failingClient := failure.inject(cli)
+					r.Client, r.APIReader = failingClient, failingClient
 
-					injectedErr := errors.New("API request failed")
-					failingClient := failure.inject(c, injectedErr)
-					r.Client = failingClient
-					r.APIReader = failingClient
-
-					_, err := r.Reconcile(context.Background(), ctrl.Request{
-						Name: model.Name, Namespace: model.Namespace,
-					})
+					_, err := r.Reconcile(context.Background(), ctrl.Request{Name: model.Name, Namespace: model.Namespace})
 					if !errors.Is(err, injectedErr) {
-						t.Fatalf("Reconcile error: %v, want %v", err, injectedErr)
+						t.Fatalf("Reconcile error: got %q, want %q", err.Error(), injectedErr.Error())
 					}
 
 					updated := &v1alpha1.Model{}
-					testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-					state.wantReady.assert(t, updated)
+					testutil.MustGet(t, cli, model.Name, model.Namespace, updated)
+					ready.wantReady.assert(t, updated)
 					if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
-						t.Errorf("identifiers changed after failure:\ngot:  %v\nwant: %v",
+						t.Errorf("identifiers changed after reconcile error:\ngot:  %v\nwant: %v",
 							updated.Status.Identifiers, model.Status.Identifiers)
 					}
 
 					wantSynced{false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
 					synced := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionSynced))
 					if !strings.Contains(synced.Message, injectedErr.Error()) {
-						t.Errorf("Synced message %q does not contain the cause %q", synced.Message, injectedErr.Error())
+						t.Errorf("Synced message: %q - does not contain the cause %q", synced.Message, injectedErr.Error())
 					}
 					wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
 
-					r.Client = c
-					r.APIReader = c
+					r.Client, r.APIReader = cli, cli
 					reconcileModelOnce(t, r, model.Name)
-					testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-					state.wantReady.assert(t, updated)
+					testutil.MustGet(t, cli, model.Name, model.Namespace, updated)
+					ready.wantReady.assert(t, updated)
 					wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
 					if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
 						t.Errorf("identifiers changed after recovery:\ngot:  %v\nwant: %v",
