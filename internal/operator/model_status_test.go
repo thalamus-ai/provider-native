@@ -533,20 +533,18 @@ func TestReconcile_ModelConditionReady(t *testing.T) {
 }
 
 func TestReconcile_ModelConditionNotSynced(t *testing.T) {
-	applyErr := errors.New("injected apply error")
-
-	cases := []struct {
+	states := []struct {
 		name      string
 		prepare   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model)
 		wantReady wantReady
 	}{
 		{
-			name:      "not synced and not ready when apply fails on not ready",
+			name:      "unready",
 			prepare:   func(*testing.T, *ModelReconciler, client.Client, *v1alpha1.Model) {},
 			wantReady: wantReady{status: false, reason: v1alpha1.ModelReasonEngineNotReady},
 		},
 		{
-			name: "not synced but still ready when apply fails on ready",
+			name: "ready",
 			prepare: func(t *testing.T, r *ModelReconciler, c client.Client, m *v1alpha1.Model) {
 				markDeploymentReady(t, c, m.EngineName())
 				markDeploymentReady(t, c, m.EPPName())
@@ -558,40 +556,106 @@ func TestReconcile_ModelConditionNotSynced(t *testing.T) {
 		},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			model := testutil.NewModel("tiny-llm", testNamespace)
-			r, c := newTestReconciler(t, model)
-			reconcileModelOnce(t, r, "tiny-llm")
-			tc.prepare(t, r, c, model)
+	failures := []struct {
+		name   string
+		inject func(client.Client, error) client.Client
+	}{
+		{
+			name: "artifact lookup",
+			inject: func(c client.Client, err error) client.Client {
+				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
+					Get: func(
+						ctx context.Context, underlying client.WithWatch,
+						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
+					) error {
+						if _, ok := obj.(*v1alpha1.ModelArtifact); ok {
+							return err
+						}
+						return underlying.Get(ctx, key, obj, opts...)
+					},
+				})
+			},
+		},
+		{
+			name: "apply",
+			inject: func(c client.Client, err error) client.Client {
+				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
+					Apply: func(context.Context, client.WithWatch, runtime.ApplyConfiguration, ...client.ApplyOption) error {
+						return err
+					},
+				})
+			},
+		},
+		{
+			name: "serving observation",
+			inject: func(c client.Client, err error) client.Client {
+				return interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
+					Get: func(
+						ctx context.Context, underlying client.WithWatch,
+						key client.ObjectKey, obj client.Object, opts ...client.GetOption,
+					) error {
+						if _, ok := obj.(*appsv1.Deployment); ok {
+							return err
+						}
+						return underlying.Get(ctx, key, obj, opts...)
+					},
+				})
+			},
+		},
+	}
 
-			testutil.MustGet(t, c, model.Name, model.Namespace, model)
-			tc.wantReady.assert(t, model)
+	for _, state := range states {
+		t.Run(state.name, func(t *testing.T) {
+			for _, failure := range failures {
+				t.Run(failure.name, func(t *testing.T) {
+					model := testutil.NewModel("tiny-llm", testNamespace)
+					model.Generation = 3
+					r, c := newTestReconciler(t, model)
+					reconcileModelOnce(t, r, model.Name)
+					state.prepare(t, r, c, model)
 
-			r.Client = interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{
-				Apply: func(context.Context, client.WithWatch, runtime.ApplyConfiguration, ...client.ApplyOption) error {
-					return applyErr
-				},
-			})
+					testutil.MustGet(t, c, model.Name, model.Namespace, model)
+					state.wantReady.assert(t, model)
 
-			_, err := r.Reconcile(context.Background(), ctrl.Request{Name: model.Name, Namespace: model.Namespace})
-			if !errors.Is(err, applyErr) {
-				t.Fatalf("expected apply error, got: %v", err)
+					injectedErr := errors.New("API request failed")
+					failingClient := failure.inject(c, injectedErr)
+					r.Client = failingClient
+					r.APIReader = failingClient
+
+					_, err := r.Reconcile(context.Background(), ctrl.Request{
+						Name: model.Name, Namespace: model.Namespace,
+					})
+					if !errors.Is(err, injectedErr) {
+						t.Fatalf("Reconcile error: %v, want %v", err, injectedErr)
+					}
+
+					updated := &v1alpha1.Model{}
+					testutil.MustGet(t, c, model.Name, model.Namespace, updated)
+					state.wantReady.assert(t, updated)
+					if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
+						t.Errorf("identifiers changed after failure:\ngot:  %v\nwant: %v",
+							updated.Status.Identifiers, model.Status.Identifiers)
+					}
+
+					wantSynced{false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
+					synced := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionSynced))
+					if !strings.Contains(synced.Message, injectedErr.Error()) {
+						t.Errorf("Synced message %q does not contain the cause %q", synced.Message, injectedErr.Error())
+					}
+					wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
+
+					r.Client = c
+					r.APIReader = c
+					reconcileModelOnce(t, r, model.Name)
+					testutil.MustGet(t, c, model.Name, model.Namespace, updated)
+					state.wantReady.assert(t, updated)
+					wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
+					if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
+						t.Errorf("identifiers changed after recovery:\ngot:  %v\nwant: %v",
+							updated.Status.Identifiers, model.Status.Identifiers)
+					}
+				})
 			}
-
-			updated := &v1alpha1.Model{}
-			testutil.MustGet(t, c, model.Name, model.Namespace, updated)
-			tc.wantReady.assert(t, updated)
-			if !slices.Equal(updated.Status.Identifiers, model.Status.Identifiers) {
-				t.Errorf("identifiers changed after apply failure:\ngot:  %v\nwant: %v", updated.Status.Identifiers, model.Status.Identifiers)
-			}
-
-			wantSynced{false, v1alpha1.ModelReasonReconcileError}.assert(t, updated)
-			synced := meta.FindStatusCondition(updated.Status.Conditions, string(v1alpha1.ModelConditionSynced))
-			if !strings.Contains(synced.Message, applyErr.Error()) {
-				t.Errorf("Synced message %q does not contain the cause %q", synced.Message, applyErr.Error())
-			}
-			wantArtifactReady{true, v1alpha1.ModelArtifactReasonReady}.assert(t, updated)
 		})
 	}
 }
