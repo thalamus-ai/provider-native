@@ -70,7 +70,7 @@ respective provider documentation. The core website links to the documentation f
 | API reference | Reference for `core.Model` and `Provider`. | New. |
 | Community and workshops | Write-ups of the IPCEI-CIS hackathons. | From `cobaltcore-dev/thalamus`. |
 
-Native provider documentation is linked from this website.
+Provider specific documentation is linked from this website.
 
 ### Native provider: `thalamus-ai/provider-native`
 
