@@ -52,8 +52,8 @@ The NVIDIA Dynamo provider is the first external provider.
 ## Website structure
 
 Runtime-neutral content lives in the core repository. 
-Native-specific content remains in the
-provider-native documentation. The core website links to the documentation of all available providers in Thalamus.
+Provider-specific content remains in the
+respective provider documentation. The core website links to the documentation for all providers available in Thalamus.
 
 ### Core: `thalamus-ai/thalamus`
 
