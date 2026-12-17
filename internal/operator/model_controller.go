@@ -71,13 +71,14 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		ready.ObservedGeneration = lastAppliedGeneration(before.Status.Conditions)
 	}
 
-	model.Status = publishIdentifiers(model, artifact, ready.Status, identifiers)
+	publishIdentifiers(model, ready.Status, identifiers)
 	meta.SetStatusCondition(&model.Status.Conditions, ready)
+	meta.SetStatusCondition(&model.Status.Conditions, artifactReadyCondition(model, artifact))
 	model.SetSynced(metav1.ConditionTrue, v1alpha1.ModelReasonReconcileSuccess, "latest reconciliation succeeded")
 
 	log.FromContext(ctx).V(levelDebug).
 		Info("reconciled model", "namespace", model.Namespace, "name", model.Name, "conditions", model.Status.Conditions)
-	return ctrl.Result{}, errors.Join(err, r.patchModelStatus(ctx, before, model))
+	return ctrl.Result{}, r.patchModelStatus(ctx, before, model)
 }
 
 func (r *ModelReconciler) patchModelStatus(
@@ -101,23 +102,13 @@ func (r *ModelReconciler) setSyncedOnError(ctx context.Context, err error, befor
 	return ctrl.Result{}, errors.Join(err, r.patchModelStatus(ctx, before, after))
 }
 
-// publishIdentifiers returns a copy of status with published names and the artifact readiness condition.
-func publishIdentifiers(
-	model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact,
-	ready metav1.ConditionStatus, identifiers []v1alpha1.Identifier,
-) v1alpha1.ModelStatus {
-
-	status := *model.Status.DeepCopy()
-
+func publishIdentifiers(model *v1alpha1.Model, ready metav1.ConditionStatus, identifiers []v1alpha1.Identifier) {
 	switch {
 	case ready == metav1.ConditionTrue:
-		status.Identifiers = identifiers
+		model.Status.Identifiers = identifiers
 	case model.Spec.Replicas == 0:
-		status.Identifiers = nil
+		model.Status.Identifiers = nil
 	}
-
-	meta.SetStatusCondition(&status.Conditions, artifactReadyCondition(model, artifact))
-	return status
 }
 
 func getModelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
