@@ -56,7 +56,7 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		return r.setSyncedOnError(ctx, err, before, model)
 	}
 
-	identifiers := getModelIdentifiers(model, artifact)
+	identifiers := modelIdentifiers(model, artifact)
 	usable := isArtifactUsable(artifact) || model.Spec.Replicas == 0
 	var applyErr error
 	if usable {
@@ -111,7 +111,7 @@ func publishIdentifiers(model *v1alpha1.Model, ready metav1.ConditionStatus, ide
 	}
 }
 
-func getModelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
+func modelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
 	if isArtifactUsable(artifact) {
 		return v1alpha1.Identifiers(model.Spec.Aliases, artifact.BaseRepoID())
 	}
