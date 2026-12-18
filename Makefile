@@ -77,7 +77,7 @@ GOTESTSUM                 ?= $(LOCALBIN)/gotestsum
 # renovate: datasource=go depName=sigs.k8s.io/controller-tools
 CONTROLLER_TOOLS_VERSION  ?= v0.23.0
 # renovate: datasource=github-releases depName=golangci/golangci-lint
-GOLANGCI_LINT_VERSION     ?= v2.15.0
+GOLANGCI_LINT_VERSION     ?= v2.16.0
 # renovate: datasource=go depName=gotest.tools/gotestsum
 GOTESTSUM_VERSION         ?= v1.13.0
 # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
