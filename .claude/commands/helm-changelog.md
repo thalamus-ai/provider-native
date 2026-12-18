@@ -1,4 +1,7 @@
 ---
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 allowed-tools: Read, Write, Bash(helm repo add *), Bash(helm repo update), Bash(helm show chart *), Bash(gh pr comment:*), Bash(gh pr view:*), Bash(gh pr diff:*), WebFetch
 description: Post a component-level changelog summary for external Helm chart bumps in a Renovate PR.
 ---

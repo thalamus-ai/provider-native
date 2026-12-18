@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
+header:
+  license:
+    content: |
+      SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+      SPDX-License-Identifier: Apache-2.0
+    # Accept the legacy headers during the migration to the canonical header above.
+    pattern: |
+      (SPDX-FileCopyrightText: )?Copyright (2026 )?(SAP SE( or an SAP affiliate company)?( and cobaltcore-dev contributors)?|Contributors to the Thalamus project)
+      SPDX-License-Identifier: Apache-2.0
+  paths-ignore:
+    # IDE state and files that cannot carry comments.
+    - ".github/renovate.json"
+    - ".idea/**"
+    - "examples/perses-dashboards/**"
+    # Documentation site.
+    - "website/**"
+    # License texts.
+    - "LICENSE"
+    - "LICENSES/**"
+    # Generated or vendored content.
+    - "docs/assets/**"
+    - "go.sum"
+    - "helm/gateway-api/**"
+    - "helm/gateway-api-inference-extension/**"
+    - "helm/provider-native/Chart.lock"
+  comment: never
+  language:
+    Shell:
+      extensions:
+        - ".tpl"
+      comment_style_id: Hashtag

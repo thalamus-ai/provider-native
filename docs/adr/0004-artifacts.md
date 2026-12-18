@@ -1,8 +1,14 @@
-# Thalamus Model Artifacts
-
 ---
 status: Option 4.
 ---
+
+<!--
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+#
+# SPDX-License-Identifier: Apache-2.0
+-->
+
+# Thalamus Model Artifacts
 
 ## Goals
 

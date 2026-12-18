@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 ifeq (,$(shell go env GOBIN))
 GOBIN=$(shell go env GOPATH)/bin
 else
@@ -21,7 +24,7 @@ docs: crd-ref-docs ## Generate API reference documentation from Go types.
 
 .PHONY: crds
 crds: controller-gen ## Generate CRD manifests from type annotations.
-	$(CONTROLLER_GEN) crd:allowDangerousTypes=true,maxDescLen=0 paths="./..." \
+	$(CONTROLLER_GEN) crd:allowDangerousTypes=true,maxDescLen=0,headerFile="hack/boilerplate.yaml.txt" paths="./..." \
 		output:crd:artifacts:config=helm/provider-native/templates
 
 .PHONY: deepcopy
@@ -39,6 +42,14 @@ lint: golangci-lint ## Run golangci-lint linter.
 .PHONY: lint-fix
 lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes.
 	"$(GOLANGCI_LINT)" run --fix
+
+.PHONY: license-check
+license-check: license-eye ## Check license headers with Apache SkyWalking Eyes.
+	"$(LICENSE_EYE)" -c .licenserc.yaml header check
+
+.PHONY: license-fix
+license-fix: license-eye ## Fix license headers with Apache SkyWalking Eyes.
+	"$(LICENSE_EYE)" -c .licenserc.yaml header fix
 
 .PHONY: test
 test: go-test helm-unittest ## Run all tests.
@@ -73,6 +84,7 @@ $(LOCALBIN):
 CONTROLLER_GEN            ?= $(LOCALBIN)/controller-gen
 GOLANGCI_LINT             ?= $(LOCALBIN)/golangci-lint
 GOTESTSUM                 ?= $(LOCALBIN)/gotestsum
+LICENSE_EYE               ?= $(LOCALBIN)/license-eye
 
 # renovate: datasource=go depName=sigs.k8s.io/controller-tools
 CONTROLLER_TOOLS_VERSION  ?= v0.23.0
@@ -80,6 +92,8 @@ CONTROLLER_TOOLS_VERSION  ?= v0.23.0
 GOLANGCI_LINT_VERSION     ?= v2.15.0
 # renovate: datasource=go depName=gotest.tools/gotestsum
 GOTESTSUM_VERSION         ?= v1.13.0
+# renovate: datasource=go depName=github.com/apache/skywalking-eyes
+LICENSE_EYE_VERSION       ?= v0.9.0
 # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
 HELM_UNITTEST_VERSION     ?= v1.3.0
 
@@ -107,6 +121,11 @@ $(GOLANGCI_LINT): $(LOCALBIN)
 gotestsum: $(GOTESTSUM) ## Download gotestsum locally if necessary.
 $(GOTESTSUM): $(LOCALBIN)
 	$(call go-install-tool,$(GOTESTSUM),gotest.tools/gotestsum,$(GOTESTSUM_VERSION))
+
+.PHONY: license-eye
+license-eye: $(LICENSE_EYE) ## Download license-eye locally if necessary.
+$(LICENSE_EYE): $(LOCALBIN)
+	$(call go-install-tool,$(LICENSE_EYE),github.com/apache/skywalking-eyes/cmd/license-eye,$(LICENSE_EYE_VERSION))
 
 .PHONY: crd-ref-docs
 crd-ref-docs: $(LOCALBIN) ## Ensure crd-ref-docs is available (use system install or download).

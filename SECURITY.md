@@ -1,4 +1,7 @@
 ---
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 title: "Security Response Process"
 github_target_path: "contributing/security.md"
 github_org: thalamus-ai

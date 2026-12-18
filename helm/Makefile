@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 # renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
 GATEWAY_API_VERSION                     ?= v1.6.3
 # renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api-inference-extension

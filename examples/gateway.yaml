@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+#
 # Inference gateway the Thalamus operator attaches its routes to; not managed
 # by the helm chart. Point the chart at it via gateway.name and
 # gateway.listener, and create it in the operator's namespace.

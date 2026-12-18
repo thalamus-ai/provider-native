@@ -1,6 +1,13 @@
 ---
 status: accepted
 ---
+
+<!--
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+#
+# SPDX-License-Identifier: Apache-2.0
+-->
+
 # Thalamus: Kubernetes-native LLM inference stack comparison
 
 ## Context and Problem Statement

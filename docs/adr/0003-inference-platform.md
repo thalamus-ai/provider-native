@@ -1,6 +1,13 @@
 ---
 status: accepted
 ---
+
+<!--
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+#
+# SPDX-License-Identifier: Apache-2.0
+-->
+
 # Thalamus: Abstraction over Inference Platforms
 
 ## Context and Problem Statement

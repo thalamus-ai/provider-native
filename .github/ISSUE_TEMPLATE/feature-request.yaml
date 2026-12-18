@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 name: "💡 Feature Request"
 description: Create a ticket requesting a new feature
 title: "[FEAT] - <title>"
