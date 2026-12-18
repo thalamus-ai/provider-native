@@ -47,7 +47,17 @@ export default {
 
     nav: [
       { text: 'Getting Started', link: '/getting-started' },
-      { text: 'Demo', link: '/demo' },
+      {
+        text: 'Guides',
+        items: [
+          { text: 'Installation', link: '/guides/installation' },
+          { text: 'Serving a Model', link: '/guides/serving' },
+          { text: 'Engine Configuration', link: '/guides/engine-configuration' },
+          { text: 'Gateway Integrations', link: '/gateway-integrations' },
+          { text: 'Perses Dashboards', link: '/perses-dashboards' },
+          { text: 'Open WebUI', link: '/open-webui' },
+        ],
+      },
       { text: 'Concepts', link: '/concepts/architecture' },
       { text: 'Reference', link: '/reference/model-crd-api' },
       { text: 'Community', link: '/ipcei-cis-workshop/' },
@@ -61,22 +71,20 @@ export default {
       {
         text: 'Getting Started',
         items: [
-          { text: 'Overview', link: '/getting-started' },
-          { text: 'Gateway Integrations', link: '/gateway-integrations' },
-          { text: 'Open WebUI', link: '/open-webui' },
-          { text: 'Perses Dashboards', link: '/perses-dashboards' },
-        ],
-      },
-      {
-        text: 'Releases',
-        items: [
-          { text: 'v0.2.0', link: '/releases/v0.2.0' },
-        ],
-      },
-      {
-        text: 'Demo',
-        items: [
+          { text: 'Quickstart', link: '/getting-started' },
           { text: 'Demo', link: '/demo' },
+        ],
+      },
+      {
+        text: 'Guides',
+        collapsed: false,
+        items: [
+          { text: 'Installation', link: '/guides/installation' },
+          { text: 'Serving a Model', link: '/guides/serving' },
+          { text: 'Engine Configuration', link: '/guides/engine-configuration' },
+          { text: 'Gateway Integrations', link: '/gateway-integrations' },
+          { text: 'Perses Dashboards', link: '/perses-dashboards' },
+          { text: 'Open WebUI', link: '/open-webui' },
         ],
       },
       {
@@ -92,12 +100,20 @@ export default {
         text: 'Reference',
         collapsed: false,
         items: [
-          { text: 'Model CRD API', link: '/reference/model-crd-api' },
+          { text: 'Model API', link: '/reference/model-crd-api' },
+          { text: 'ModelArtifact API', link: '/reference/model-crd-api#modelartifact' },
+        ],
+      },
+      {
+        text: 'Releases',
+        collapsed: true,
+        items: [
+          { text: 'v0.2.0', link: '/releases/v0.2.0' },
         ],
       },
       {
         text: 'Community',
-        collapsed: false,
+        collapsed: true,
         items: [
           {
             text: 'IPCEI-CIS Workshop',
@@ -105,7 +121,7 @@ export default {
             items: [
               {
                 text: 'November 2026',
-                collapsed: false,
+                collapsed: true,
                 items: [
                   { text: 'Overview', link: '/ipcei-cis-workshop/2026-11/' },
                   { text: 'Model Artifact Lifecycle', link: '/ipcei-cis-workshop/2026-11/model-artifact-lifecycle' },

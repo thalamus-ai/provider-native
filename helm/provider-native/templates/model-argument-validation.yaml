@@ -25,6 +25,8 @@ spec:
       message: "spec.serving.engine must not set --served-model-name (managed by the operator)"
     - expression: "!object.spec.serving.engine.containers.exists(c, c.name == 'engine' && has(c.env) && c.env.exists(e, e.name == 'VLLM_SKIP_MODEL_NAME_VALIDATION'))"
       message: "spec.serving.engine must not set VLLM_SKIP_MODEL_NAME_VALIDATION (managed by the operator)"
+    - expression: "!has(object.spec.serving.engine.volumes) || !object.spec.serving.engine.volumes.exists(v, v.name == 'model')"
+      message: "spec.serving.engine.volumes must not set a volume named model (managed by the operator)"
     - expression: "!has(object.spec.serving.engine.serviceAccountName)"
       message: "spec.serving.engine.serviceAccountName is managed by the operator"
     - expression: "!has(object.spec.serving.engine.serviceAccount)"

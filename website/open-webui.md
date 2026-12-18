@@ -44,11 +44,10 @@ Then open `http://localhost:8081` in your browser.
 ## API key authentication
 
 ::: warning
-[API key authentication](/getting-started#api-key-authentication-optional) does
-not work with Open WebUI out of the box. The API key policy requires an
-`Authorization: Bearer <key>` header on every request to the gateway, but
-Open WebUI does not send one by default. If you enable both, configure Open WebUI
-to attach the bearer token to its requests.
+[API key authentication](/gateway-integrations#authentication) requires an
+`Authorization: Bearer <key>` header on every request to the gateway. Open WebUI
+does not send this header by default. To use API key authentication, configure
+Open WebUI to send the header with its requests.
 :::
 
 ## Troubleshooting

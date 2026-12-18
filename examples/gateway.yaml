@@ -13,9 +13,6 @@ spec:
     - name: api
       port: 80
       protocol: HTTP
-      allowedRoutes:
-        namespaces:
-          from: All
     # Optional listener for additional consumers, e.g. open-webui.
     - name: frontend
       port: 8080

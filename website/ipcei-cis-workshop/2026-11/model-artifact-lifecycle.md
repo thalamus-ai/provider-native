@@ -115,7 +115,7 @@ There is still work ahead before the artifact lifecycle is production-ready:
   yourself. In the future the controller can take over that step and create the
   PVC automatically, using a probe to determine the size the model needs.
 
-The CRD is fully documented in the
-[Model CRD API reference](/reference/model-crd-api), with ready-to-run examples
-in the [`examples/`](https://github.com/thalamus-ai/provider-native/tree/main/examples)
-directory of the repository.
+See the [ModelArtifact API reference](/reference/model-crd-api#modelartifact)
+for the resource definition. Find examples you can run in the repository's
+[`examples/`](https://github.com/thalamus-ai/provider-native/tree/main/examples)
+directory.
