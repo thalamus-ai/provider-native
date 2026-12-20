@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
+# SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
 # SPDX-License-Identifier: Apache-2.0
 
 # /// script

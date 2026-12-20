@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
-
-SPDX-License-Identifier: Apache-2.0
--->
-
 # Technical Charter for Thalamus
 
 **Adoption Date:** August 21, 2026

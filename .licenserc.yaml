@@ -1,0 +1,27 @@
+header:
+  license:
+    content: |
+      SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
+      SPDX-License-Identifier: Apache-2.0
+  paths:
+    - "**/*.go"
+    - "**/*.py"
+    - "**/*.sh"
+    - "Makefile"
+    - "**/Makefile"
+    - "helm/**"
+    - "examples/**/*.yaml"
+    - "test/**/*.yaml"
+    - "**/tests/**/*.yaml"
+    - "hack/boilerplate.go.txt"
+    - "hack/boilerplate.yaml.txt"
+  paths-ignore:
+    - "helm/{gateway-api,gateway-api-inference-extension}/**"
+    - "**/Chart.lock"
+    - "**/charts/**"
+  comment: never
+  language:
+    Shell:
+      extensions:
+        - ".tpl"
+      comment_style_id: Hashtag

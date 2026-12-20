@@ -1,9 +1,3 @@
-<!--
-# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
-#
-# SPDX-License-Identifier: Apache-2.0
--->
-
 Thalamus
 ========
 [![Website](https://img.shields.io/badge/docs-thalamus--ai.github.io%2Fprovider--native-blue)](https://thalamus-ai.github.io/provider-native/main/)

@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: Copyright 2026 Contributors to the Thalamus project
-# SPDX-License-Identifier: Apache-2.0
-
 name: Vendor Gateway API CRDs
 
 on:

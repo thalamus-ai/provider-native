@@ -1,4 +1,4 @@
-# Copyright SAP SE
+# SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
 # SPDX-License-Identifier: Apache-2.0
 
 # Pulls weights anonymously from Ray's public S3 bucket.

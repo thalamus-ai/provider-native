@@ -1,6 +1,3 @@
-// Copyright Contributors to the Thalamus project
-// SPDX-License-Identifier: Apache-2.0
-
 module github.com/thalamus-ai/provider-native
 
 go 1.27.0

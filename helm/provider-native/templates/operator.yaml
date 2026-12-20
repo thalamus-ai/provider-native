@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 {{- $metricsEnabled := dig "enabled" .Values.monitoring.enabled (.Values.monitoring.operator | default dict) }}
 {{- if .Values.operator.serviceAccount.create }}
 ---

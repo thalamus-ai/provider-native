@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0
+
 {{- define "thalamus.operator.name" -}}
 {{- printf "%s-operator" .Release.Name | trunc 63 | trimSuffix "-" }}
 {{- end }}

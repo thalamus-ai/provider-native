@@ -1,0 +1,2 @@
+# SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
+# SPDX-License-Identifier: Apache-2.0

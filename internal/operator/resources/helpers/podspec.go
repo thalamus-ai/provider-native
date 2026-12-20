@@ -1,4 +1,4 @@
-// Copyright Contributors to the Thalamus project
+// SPDX-FileCopyrightText: Copyright Contributors to the Thalamus project
 // SPDX-License-Identifier: Apache-2.0
 
 // Package helpers provides shared helpers for the resource builders.
