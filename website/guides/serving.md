@@ -102,13 +102,20 @@ before deleting that artifact.
 
 ## Troubleshooting
 
-If the Model does not become Ready, inspect its status message:
+First check whether Thalamus successfully processed the latest version of your
+Model:
 
 ```bash
+kubectl get model/<name> --namespace thalamus
 kubectl describe model/<name> --namespace thalamus
 ```
 
-Check pod events and container logs for the resource named in the message. For
-persistent download failures, inspect the Job named `<artifact-name>-download`.
-Check the Model's `Ready` condition, not just the artifact's. An artifact can be
-Ready while the engine is still starting or failing.
+If `SYNCED` is `False`, read the `Synced` condition's message first. It contains
+the error that prevented reconciliation. Fix this before debugging individual
+workloads. A Model can remain `Ready=True` from an earlier reconciliation, so
+check `Synced` when a recent change fails or does not take effect.
+
+If `SYNCED` is `True` but the Model is not Ready, reconciliation succeeded but
+the Model cannot serve traffic yet. Read the `Ready` condition's message, then
+check pod events and container logs for the resource it names. For persistent
+download failures, inspect the Job named `<artifact-name>-download`.
