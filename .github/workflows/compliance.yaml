@@ -1,0 +1,11 @@
+name: Compliance
+
+on: [push, pull_request]
+
+permissions: {}
+
+jobs:
+  compliance:
+    permissions:
+      contents: read
+    uses: thalamus-ai/.github/.github/workflows/compliance.yaml@main # zizmor: ignore[unpinned-uses]
