@@ -132,6 +132,7 @@ jobs:
           kubectl apply -f /tmp/gateway-api-standard-install.yaml
           kubectl wait \
             --for=condition=Established \
+            --timeout=120s \
             crd/gateways.gateway.networking.k8s.io \
             crd/httproutes.gateway.networking.k8s.io
 
@@ -144,6 +145,7 @@ jobs:
           kubectl apply -f /tmp/ie-v1-manifests.yaml
           kubectl wait \
             --for=condition=Established \
+            --timeout=120s \
             crd/inferencepools.inference.networking.k8s.io
 
       - name: Pre-install agentgateway CRDs from upstream
@@ -159,10 +161,11 @@ jobs:
             --namespace thalamus \
             --create-namespace \
             --wait \
-            --timeout=0s
+            --timeout=600s
           helm get manifest agentgateway-crds --namespace thalamus > /tmp/agw-crds.yaml
           kubectl wait \
             --for=condition=Established \
+            --timeout=120s \
             crd/agentgatewaybackends.agentgateway.dev \
             crd/agentgatewayparameters.agentgateway.dev \
             crd/agentgatewaypolicies.agentgateway.dev
@@ -180,7 +183,7 @@ jobs:
             --namespace thalamus \
             --set inferenceExtension.enabled=true \
             --wait \
-            --timeout=0s
+            --timeout=600s
 
       - name: Deploy Thalamus
         env:
@@ -202,7 +205,7 @@ jobs:
             --namespace thalamus \
             --create-namespace \
             --wait \
-            --timeout=0s \
+            --timeout=600s \
             --set operator.image.tag="${IMAGE_TAG}" \
             "${flags[@]}"
 
@@ -245,6 +248,7 @@ jobs:
         run: |
           kubectl wait \
             --for=condition=Established \
+            --timeout=120s \
             crd/gateways.gateway.networking.k8s.io \
             crd/httproutes.gateway.networking.k8s.io \
             crd/inferencepools.inference.networking.k8s.io \
@@ -270,7 +274,8 @@ jobs:
           kubectl apply -f ${{ github.workspace }}/examples/gateway.yaml
           kubectl wait gateway/inference-gateway \
             --namespace thalamus \
-            --for=condition=Programmed=True
+            --for=condition=Programmed=True \
+            --timeout=120s
 
       - name: Show events on failure
         if: failure()
@@ -361,7 +366,7 @@ jobs:
             --namespace thalamus \
             --create-namespace \
             --wait \
-            --timeout=0s \
+            --timeout=600s \
             --set operator.image.tag="${IMAGE_TAG}"
 
       - name: Create, wait and forward Gateway
@@ -369,11 +374,13 @@ jobs:
           kubectl apply -f ${{ github.workspace }}/examples/gateway.yaml
           kubectl wait gateway/inference-gateway \
             --namespace thalamus \
-            --for=condition=Programmed=True
+            --for=condition=Programmed=True \
+            --timeout=120s
           kubectl wait pod \
             --namespace thalamus \
             --selector=gateway.networking.k8s.io/gateway-name=inference-gateway \
-            --for=condition=Ready
+            --for=condition=Ready \
+            --timeout=120s
           kubectl port-forward svc/inference-gateway \
             8080:80 --namespace thalamus &
           sleep 3
@@ -495,7 +502,7 @@ jobs:
 
       - name: Verify uninstall removes models and CRDs
         run: |
-          helm uninstall thalamus --namespace thalamus --wait --timeout 0s
+          helm uninstall thalamus --namespace thalamus --wait --timeout 5m
 
           for crd in models.thalamus.cloud modelartifacts.thalamus.cloud; do
             if kubectl get crd "$crd" >/dev/null 2>&1; then
