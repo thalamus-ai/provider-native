@@ -110,12 +110,12 @@ kubectl get model/<name> --namespace thalamus
 kubectl describe model/<name> --namespace thalamus
 ```
 
-If `SYNCED` is `False`, read the `Synced` condition's message first. It contains
+If `Synced=False`, read the `Synced` condition's message first. It contains
 the error that prevented reconciliation. Fix this before debugging individual
 workloads. A Model can remain `Ready=True` from an earlier reconciliation, so
 check `Synced` when a recent change fails or does not take effect.
 
-If `SYNCED` is `True` but the Model is not Ready, reconciliation succeeded but
+If `Synced=True` but the Model is not Ready, reconciliation succeeded but
 the Model cannot serve traffic yet. Read the `Ready` condition's message, then
 check pod events and container logs for the resource it names. For persistent
 download failures, inspect the Job named `<artifact-name>-download`.
