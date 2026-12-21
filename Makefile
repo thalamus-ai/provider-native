@@ -85,6 +85,7 @@ CONTROLLER_GEN            ?= $(LOCALBIN)/controller-gen
 GOLANGCI_LINT             ?= $(LOCALBIN)/golangci-lint
 GOTESTSUM                 ?= $(LOCALBIN)/gotestsum
 LICENSE_EYE               ?= $(LOCALBIN)/license-eye
+CRD_REF_DOCS              ?= $(LOCALBIN)/crd-ref-docs
 
 # renovate: datasource=go depName=sigs.k8s.io/controller-tools
 CONTROLLER_TOOLS_VERSION  ?= v0.23.0
@@ -96,8 +97,6 @@ GOTESTSUM_VERSION         ?= v1.13.0
 LICENSE_EYE_VERSION       ?= v0.9.0
 # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
 HELM_UNITTEST_VERSION     ?= v1.3.0
-
-CRD_REF_DOCS              ?= $(shell command -v crd-ref-docs 2>/dev/null || echo $(LOCALBIN)/crd-ref-docs)
 # renovate: datasource=go depName=github.com/elastic/crd-ref-docs
 CRD_REF_DOCS_VERSION      ?= v0.3.0
 
@@ -128,11 +127,9 @@ $(LICENSE_EYE): $(LOCALBIN)
 	$(call go-install-tool,$(LICENSE_EYE),github.com/apache/skywalking-eyes/cmd/license-eye,$(LICENSE_EYE_VERSION))
 
 .PHONY: crd-ref-docs
-crd-ref-docs: $(LOCALBIN) ## Ensure crd-ref-docs is available (use system install or download).
-	@if ! command -v $(CRD_REF_DOCS) >/dev/null 2>&1; then \
-		echo "Downloading github.com/elastic/crd-ref-docs@$(CRD_REF_DOCS_VERSION)"; \
-		GOBIN=$(LOCALBIN) go install github.com/elastic/crd-ref-docs@$(CRD_REF_DOCS_VERSION); \
-	fi
+crd-ref-docs: $(CRD_REF_DOCS) ## Download crd-ref-docs locally if necessary.
+$(CRD_REF_DOCS): $(LOCALBIN)
+	$(call go-install-tool,$(CRD_REF_DOCS),github.com/elastic/crd-ref-docs,$(CRD_REF_DOCS_VERSION))
 
 # go-install-tool will 'go install' any package with custom target and name of binary, if it doesn't exist
 # $1 - target path with name of binary
