@@ -6,9 +6,12 @@ package operator
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/validation"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -128,11 +131,18 @@ func jobFailed(job *batchv1.Job) bool {
 	return false
 }
 
-// syncDownloadJob applies the artifact's download Job.
+// syncDownloadJob applies or replaces the artifact's download Job.
 func (r *ModelArtifactReconciler) syncDownloadJob(ctx context.Context, artifact *v1alpha1.ModelArtifact) error {
 	job := resources.BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
 	if err := applyOwned(ctx, r.Client, r.Scheme, artifact, job); err != nil {
-		return fmt.Errorf("apply download Job for model artifact %s/%s: %w", artifact.Namespace, artifact.Name, err)
+		if !apierrors.IsInvalid(err) || !strings.Contains(err.Error(), validation.FieldImmutableErrorMsg) {
+			return fmt.Errorf("apply download Job for model artifact %s/%s: %w", artifact.Namespace, artifact.Name, err)
+		}
+		if err := deleteOwnedForeground(ctx, r.Client, artifact, &batchv1.Job{
+			Namespace: artifact.Namespace,
+			Name:      artifact.DownloadJobName()}); err != nil {
+			return err
+		}
 	}
 	return nil
 }

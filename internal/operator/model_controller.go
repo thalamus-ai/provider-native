@@ -160,7 +160,7 @@ func (r *ModelReconciler) apply(ctx context.Context, model *v1alpha1.Model, arti
 		log.FromContext(ctx).V(levelDebug).
 			Info("deleting owned resources", "namespace", model.Namespace, "name", model.Name, "resources", len(objs))
 		for _, obj := range slices.Backward(objs) {
-			if err := r.deleteOwned(ctx, model, obj); err != nil {
+			if err := deleteOwned(ctx, r.Client, model, obj); err != nil {
 				return err
 			}
 		}
@@ -171,21 +171,6 @@ func (r *ModelReconciler) apply(ctx context.Context, model *v1alpha1.Model, arti
 		if err := applyOwned(ctx, r.Client, r.Scheme, model, obj); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-// deleteOwned removes desired if it exists and is controlled by owner.
-func (r *ModelReconciler) deleteOwned(ctx context.Context, owner *v1alpha1.Model, desired client.Object) error {
-	obj, err := getObject(ctx, r.Client, desired.GetNamespace(), desired.GetName(), desired)
-	if err != nil || obj == nil {
-		return err
-	}
-	if !metav1.IsControlledBy(obj, owner) {
-		return fmt.Errorf("refusing to delete %T %s/%s: not owned by model %s", obj, obj.GetNamespace(), obj.GetName(), owner.Name)
-	}
-	if err := client.IgnoreNotFound(r.Delete(ctx, obj)); err != nil {
-		return fmt.Errorf("delete %T %s/%s: %w", obj, obj.GetNamespace(), obj.GetName(), err)
 	}
 	return nil
 }

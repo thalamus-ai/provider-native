@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -56,6 +58,35 @@ func applyWithOwner(ctx context.Context, c client.Client, scheme *runtime.Scheme
 		client.ForceOwnership,
 	); err != nil {
 		return fmt.Errorf("apply %T %s/%s: %w", desired, desired.GetNamespace(), desired.GetName(), err)
+	}
+	return nil
+}
+
+// deleteOwned deletes an object controlled by owner.
+func deleteOwned(ctx context.Context, c client.Client, owner, obj client.Object) error {
+	return deleteWithOwner(ctx, c, owner, obj)
+}
+
+// deleteOwnedForeground deletes an object controlled by owner and waits for its dependents first.
+func deleteOwnedForeground(ctx context.Context, c client.Client, owner, obj client.Object) error {
+	return deleteWithOwner(ctx, c, owner, obj, client.PropagationPolicy(metav1.DeletePropagationForeground))
+}
+
+func deleteWithOwner(ctx context.Context, c client.Client, owner, obj client.Object, opts ...client.DeleteOption) error {
+	if err := c.Get(ctx, client.ObjectKeyFromObject(obj), obj); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		return fmt.Errorf("get %T %s/%s: %w", obj, obj.GetNamespace(), obj.GetName(), err)
+	}
+	if !metav1.IsControlledBy(obj, owner) {
+		return fmt.Errorf("%T %s/%s is not controlled by %s/%s", obj, obj.GetNamespace(), obj.GetName(), owner.GetNamespace(), owner.GetName())
+	}
+	if obj.GetDeletionTimestamp() != nil {
+		return nil
+	}
+	if err := c.Delete(ctx, obj, opts...); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("delete %T %s/%s: %w", obj, obj.GetNamespace(), obj.GetName(), err)
 	}
 	return nil
 }

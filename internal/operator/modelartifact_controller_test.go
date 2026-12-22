@@ -10,10 +10,14 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 	"k8s.io/client-go/util/workqueue"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
@@ -145,6 +149,46 @@ func TestModelArtifactReconcile_PrefetchesPVCAndTracksJob(t *testing.T) {
 	testutil.MustGet(t, c, artifact.Name, testNamespace, updated)
 	if !updated.IsReady() {
 		t.Errorf("completed artifact status:\ngot:  %+v", updated.Status)
+	}
+}
+
+func TestModelArtifactReconcile_ReplacesOutdatedDownloadJob(t *testing.T) {
+	artifact := testutil.NewModelArtifact("weights", testNamespace)
+	artifact.Spec.Volume = &v1alpha1.ModelArtifactVolume{ClaimName: "model-data"}
+	oldJob := &batchv1.Job{}
+	oldJob.Name = artifact.DownloadJobName()
+	oldJob.Namespace = testNamespace
+	oldJob.Spec.Template.Spec.Containers = []corev1.Container{{Name: "old-download", Image: "old-image"}}
+
+	s := testutil.NewScheme(t)
+	if err := controllerutil.SetControllerReference(artifact, oldJob, s); err != nil {
+		t.Fatalf("set owner reference on outdated download Job: %v", err)
+	}
+	base := fake.NewClientBuilder().WithScheme(s).WithObjects(artifact, oldJob).
+		WithStatusSubresource(&v1alpha1.ModelArtifact{}, &batchv1.Job{}).Build()
+	applyCalls := 0
+	c := interceptor.NewClient(base, interceptor.Funcs{
+		Apply: func(ctx context.Context, c client.WithWatch, obj runtime.ApplyConfiguration, opts ...client.ApplyOption) error {
+			applyCalls++
+			if applyCalls == 1 {
+				return apierrors.NewInvalid(batchv1.SchemeGroupVersion.WithKind("Job").GroupKind(), oldJob.Name, field.ErrorList{
+					field.Invalid(field.NewPath("spec", "template"), nil, "field is immutable"),
+				})
+			}
+			return c.Apply(ctx, obj, opts...)
+		},
+	})
+	r := &ModelArtifactReconciler{Client: c, Scheme: s, APIReader: c}
+
+	reconcileModelArtifactOnce(t, r, artifact.Name)
+	reconcileModelArtifactOnce(t, r, artifact.Name)
+	testutil.MustNotGet(t, c, oldJob.Name, testNamespace, &batchv1.Job{})
+
+	reconcileModelArtifactOnce(t, r, artifact.Name)
+	job := &batchv1.Job{}
+	testutil.MustGet(t, c, oldJob.Name, testNamespace, job)
+	if len(job.Spec.Template.Spec.Containers) != 1 || job.Spec.Template.Spec.Containers[0].Name != "model-download" {
+		t.Errorf("recreated download Job containers:\ngot:  %+v", job.Spec.Template.Spec.Containers)
 	}
 }
 
