@@ -18,8 +18,6 @@ Package v1alpha1 contains API Schema definitions for the thalamus.cloud v1alpha1
 ### Resource Types
 - [Model](#model)
 - [ModelArtifact](#modelartifact)
-- [ModelArtifactList](#modelartifactlist)
-- [ModelList](#modellist)
 
 
 
@@ -48,8 +46,7 @@ Model is the Schema for the models API.
 
 
 
-_Appears in:_
-- [ModelList](#modellist)
+
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -68,8 +65,7 @@ ModelArtifact is the Schema for the modelartifacts API.
 
 
 
-_Appears in:_
-- [ModelArtifactList](#modelartifactlist)
+
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -78,24 +74,6 @@ _Appears in:_
 | `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  | Optional: \{\} <br /> |
 | `spec` _[ModelArtifactSpec](#modelartifactspec)_ |  |  | Required: \{\} <br /> |
 | `status` _[ModelArtifactStatus](#modelartifactstatus)_ |  |  | Optional: \{\} <br /> |
-
-
-#### ModelArtifactList
-
-
-
-
-
-
-
-
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `apiVersion` _string_ | `thalamus.cloud/v1alpha1` | | |
-| `kind` _string_ | `ModelArtifactList` | | |
-| `metadata` _[ListMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#listmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
-| `items` _[ModelArtifact](#modelartifact) array_ |  |  |  |
 
 
 
@@ -166,24 +144,6 @@ _Appears in:_
 | `claimName` _string_ | ClaimName is an existing PVC in the artifact's namespace. |  | Optional: \{\} <br /> |
 
 
-
-
-#### ModelList
-
-
-
-ModelList contains a list of Model.
-
-
-
-
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `apiVersion` _string_ | `thalamus.cloud/v1alpha1` | | |
-| `kind` _string_ | `ModelList` | | |
-| `metadata` _[ListMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#listmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
-| `items` _[Model](#model) array_ |  |  |  |
 
 
 

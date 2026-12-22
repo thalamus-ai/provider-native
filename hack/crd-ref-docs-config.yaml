@@ -1,9 +1,9 @@
 processor:
   ignoreFields:
     - "TypeMeta$"
+  ignoreTypes:
+    - "ModelList"
+    - "ModelArtifactList"
 
 render:
   kubernetesVersion: 1.35
-
-excludeTypes:
-  - ModelList
