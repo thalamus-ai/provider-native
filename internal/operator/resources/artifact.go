@@ -67,7 +67,7 @@ func downloadContainer(name, source, outputDir string) corev1.Container {
 	// The weights destination, plus scratch space for the read-only root filesystem.
 	container.VolumeMounts = append(container.VolumeMounts,
 		modelVolumeMount(),
-		corev1.VolumeMount{Name: "cache", MountPath: "/cache"},
+		corev1.VolumeMount{Name: downloadCacheVolumeName(name), MountPath: "/cache"},
 		corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"},
 	)
 	return container
@@ -76,6 +76,15 @@ func downloadContainer(name, source, outputDir string) corev1.Container {
 // BuildArtifactDownloadJob returns the artifact's prefetch Job.
 func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *batchv1.Job {
 	claim := artifact.Spec.Volume
+	containers := downloadContainers(artifact)
+	volumes := []corev1.Volume{{
+		Name: modelVolumeName,
+		PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
+			ClaimName: claim.ClaimName,
+		},
+	}}
+	volumes = append(volumes, downloadCacheVolumes(containers)...)
+	volumes = append(volumes, corev1.Volume{Name: "tmp", EmptyDir: &corev1.EmptyDirVolumeSource{}})
 	job := &batchv1.Job{
 		Spec: batchv1.JobSpec{
 			BackoffLimit: new(int32(3)),
@@ -83,17 +92,8 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 				Spec: corev1.PodSpec{
 					RestartPolicy:   corev1.RestartPolicyOnFailure,
 					SecurityContext: hardenedPodSecurityContext(distrolessNobody, new(distrolessNobody)),
-					Containers:      downloadContainers(artifact),
-					Volumes: []corev1.Volume{
-						{
-							Name: modelVolumeName,
-							PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-								ClaimName: claim.ClaimName,
-							},
-						},
-						{Name: "cache", EmptyDir: &corev1.EmptyDirVolumeSource{}},
-						{Name: "tmp", EmptyDir: &corev1.EmptyDirVolumeSource{}},
-					},
+					Containers:      containers,
+					Volumes:         volumes,
 				},
 			},
 		},
@@ -109,6 +109,9 @@ func modelDownloadInitContainers(engine *corev1.Container, artifact *v1alpha1.Mo
 	for i := range containers {
 		containers[i].Env = engine.Env
 		for _, m := range engine.VolumeMounts {
+			if m.Name == "cache" {
+				continue
+			}
 			containers[i].VolumeMounts = setVolumeMount(containers[i].VolumeMounts, m)
 		}
 	}
@@ -135,6 +138,19 @@ func modelEmptyDirVolume() corev1.Volume {
 
 func modelVolumeMount() corev1.VolumeMount {
 	return corev1.VolumeMount{Name: modelVolumeName, MountPath: modelVolumeMountPath}
+}
+
+func downloadCacheVolumeName(containerName string) string { return containerName + "-cache" }
+
+func downloadCacheVolumes(containers []corev1.Container) []corev1.Volume {
+	volumes := make([]corev1.Volume, 0, len(containers))
+	for _, c := range containers {
+		volumes = append(volumes, corev1.Volume{
+			Name:     downloadCacheVolumeName(c.Name),
+			EmptyDir: &corev1.EmptyDirVolumeSource{},
+		})
+	}
+	return volumes
 }
 
 func setVolume(volumes []corev1.Volume, volume corev1.Volume) []corev1.Volume {

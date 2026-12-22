@@ -135,6 +135,51 @@ func TestBuildEngineDeployment(t *testing.T) {
 	checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
 }
 
+func TestBuildEngineDeployment_CacheVolumes(t *testing.T) {
+	model, artifact := testutil.Fixture("tiny-llm", "default").
+		Draft("hf://arnir0/Tiny-Draft").Build()
+	dep, err := BuildEngineDeployment(model, artifact)
+	if err != nil {
+		t.Fatalf("BuildEngineDeployment: %v", err)
+	}
+	podSpec := dep.Spec.Template.Spec
+	if len(podSpec.InitContainers) != 2 {
+		t.Fatalf("init containers:\ngot:  %d\nwant: 2", len(podSpec.InitContainers))
+	}
+
+	wantCaches := map[string]string{
+		"engine":               "cache",
+		"model-download":       "model-download-cache",
+		"model-download-draft": "model-download-draft-cache",
+	}
+	containers := append([]corev1.Container{podSpec.Containers[0]}, podSpec.InitContainers...)
+	for _, c := range containers {
+		mounts := map[string]string{}
+		for _, m := range c.VolumeMounts {
+			mounts[m.Name] = m.MountPath
+		}
+		want := wantCaches[c.Name]
+		if mounts[want] != "/cache" {
+			t.Errorf("container %q cache mount:\ngot:  %q\nwant: /cache", c.Name, mounts[want])
+		}
+		if c.Name != "engine" {
+			if _, ok := mounts["cache"]; ok {
+				t.Errorf("container %q must not mount the engine cache volume", c.Name)
+			}
+		}
+	}
+
+	vols := map[string]corev1.Volume{}
+	for _, v := range podSpec.Volumes {
+		vols[v.Name] = v
+	}
+	for _, name := range []string{"cache", "model-download-cache", "model-download-draft-cache"} {
+		if v, ok := vols[name]; !ok || v.EmptyDir == nil {
+			t.Errorf("cache volume %q missing or not emptyDir", name)
+		}
+	}
+}
+
 func TestBuildEngineDeployment_PVCArtifact(t *testing.T) {
 	model, artifact := testutil.Fixture("tiny-llm", "default").Build()
 	artifact.Spec.Volume = &v1alpha1.ModelArtifactVolume{ClaimName: "model-data"}

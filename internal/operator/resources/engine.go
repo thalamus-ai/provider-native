@@ -40,8 +40,12 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 			podSpec.Volumes = setVolume(podSpec.Volumes, ModelVolume(artifact))
 		} else {
 			podSpec.Volumes = setVolume(podSpec.Volumes, modelEmptyDirVolume())
+			initContainers := modelDownloadInitContainers(c, artifact)
+			for _, v := range downloadCacheVolumes(initContainers) {
+				podSpec.Volumes = setVolume(podSpec.Volumes, v)
+			}
 			// Prepend so the weights are in place before any user init container runs.
-			podSpec.InitContainers = append(modelDownloadInitContainers(c, artifact), podSpec.InitContainers...)
+			podSpec.InitContainers = append(initContainers, podSpec.InitContainers...)
 		}
 		c.VolumeMounts = setVolumeMount(c.VolumeMounts, modelVolumeMount())
 		// Prepend the model path after the merge so user args cannot drop it.

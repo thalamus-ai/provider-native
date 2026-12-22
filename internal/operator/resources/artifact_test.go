@@ -51,7 +51,7 @@ func TestBuildArtifactDownloadJob(t *testing.T) {
 	for _, m := range c.VolumeMounts {
 		mounts[m.Name] = m.MountPath
 	}
-	for name, path := range map[string]string{"model": "/models", "cache": "/cache", "tmp": "/tmp"} {
+	for name, path := range map[string]string{"model": "/models", "model-download-cache": "/cache", "tmp": "/tmp"} {
 		if mounts[name] != path {
 			t.Errorf("mount %q:\ngot:  %q\nwant: %q", name, mounts[name], path)
 		}
@@ -60,7 +60,7 @@ func TestBuildArtifactDownloadJob(t *testing.T) {
 	for _, v := range podSpec.Volumes {
 		vols[v.Name] = true
 	}
-	for _, name := range []string{"model", "cache", "tmp"} {
+	for _, name := range []string{"model", "model-download-cache", "tmp"} {
 		if !vols[name] {
 			t.Errorf("missing volume %q", name)
 		}
@@ -84,6 +84,47 @@ func TestBuildArtifactDownloadJob_DraftContainerIsHardened(t *testing.T) {
 
 	for _, c := range containers {
 		checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
+	}
+}
+
+func TestBuildArtifactDownloadJob_SeparateCacheVolumesPerContainer(t *testing.T) {
+	_, artifact := testutil.Fixture("tiny-llm", "default").
+		Draft("hf://arnir0/Tiny-Draft").Build()
+	artifact.Spec.Volume = &v1alpha1.ModelArtifactVolume{ClaimName: "model-data"}
+
+	job := BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	podSpec := job.Spec.Template.Spec
+
+	vols := map[string]corev1.Volume{}
+	for _, v := range podSpec.Volumes {
+		vols[v.Name] = v
+	}
+
+	wantCacheVolumes := map[string]string{
+		"model-download":       "model-download-cache",
+		"model-download-draft": "model-download-draft-cache",
+	}
+	seen := map[string]string{}
+	for _, c := range podSpec.Containers {
+		mounts := map[string]string{}
+		for _, m := range c.VolumeMounts {
+			mounts[m.Name] = m.MountPath
+		}
+		name := wantCacheVolumes[c.Name]
+		if name == "" {
+			t.Errorf("unexpected download container %q", c.Name)
+			continue
+		}
+		if mounts[name] != "/cache" {
+			t.Errorf("container %q missing private /cache mount: %v", c.Name, c.VolumeMounts)
+		}
+		if prev, dup := seen[name]; dup {
+			t.Errorf("cache volume %q is shared by %q and %q", name, prev, c.Name)
+		}
+		seen[name] = c.Name
+		if v, ok := vols[name]; !ok || v.EmptyDir == nil {
+			t.Errorf("container %q cache volume %q missing or not emptyDir", c.Name, name)
+		}
 	}
 }
 
