@@ -24,6 +24,9 @@ spec:
     - jsonPath: .spec.artifactRef.name
       name: Artifact
       type: string
+    - jsonPath: .spec.replicas
+      name: Replicas
+      type: integer
     - jsonPath: .status.conditions[?(@.type=='Ready')].status
       name: Ready
       type: string
