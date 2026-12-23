@@ -72,7 +72,6 @@ export default {
       {
         text: 'Getting Started',
         items: [
-          { text: 'Overview', link: '/' },
           { text: 'Quickstart', link: '/getting-started' },
           { text: 'Demo', link: '/demo' },
         ],
