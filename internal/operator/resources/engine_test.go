@@ -5,7 +5,6 @@ package resources
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -47,7 +46,7 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if c.Image != model.Spec.Serving.Engine.Containers[0].Image {
 		t.Errorf("Image:\ngot:  %q\nwant: %q", c.Image, model.Spec.Serving.Engine.Containers[0].Image)
 	}
-	wantArgs := []string{"/models/base", "--max-model-len=512"}
+	wantArgs := []string{"/models/base", "--max-model-len=512", "--served-model-name=tiny-llm"}
 	if !slices.Equal(c.Args, wantArgs) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, wantArgs)
 	}
@@ -223,7 +222,7 @@ func TestBuildEngineDeployment_PVCArtifactDraft(t *testing.T) {
 		t.Errorf("PVC-backed artifact must not download in the engine pod: %+v", dep.Spec.Template.Spec.InitContainers)
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
-	want := []string{"/models/base", "--max-model-len=512", "--spec-model=/models/draft"}
+	want := []string{"/models/base", "--max-model-len=512", "--served-model-name=tiny-llm", "--spec-model=/models/draft"}
 	if !slices.Equal(c.Args, want) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
 	}
@@ -457,14 +456,9 @@ func TestBuildEngineDeployment_Aliases(t *testing.T) {
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
 
-	want := []string{"/models/base", "--max-model-len=512"}
+	want := []string{"/models/base", "--max-model-len=512", "--served-model-name=tiny-llm"}
 	if !slices.Equal(c.Args, want) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
-	}
-	for _, arg := range c.Args {
-		if strings.HasPrefix(arg, "--served-model-name") {
-			t.Error("engine args must not contain --served-model-name")
-		}
 	}
 }
 
@@ -518,6 +512,7 @@ func TestBuildEngineDeployment_Draft(t *testing.T) {
 	want := []string{
 		"/models/base",
 		"--max-model-len=512",
+		"--served-model-name=tiny-llm",
 		"--spec-model=/models/draft",
 	}
 	if !slices.Equal(c.Args, want) {
