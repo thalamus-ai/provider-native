@@ -1,4 +1,4 @@
-Output ../public/model-crd.gif
+Output ../public/media/demo/model-crd.gif
 
 Set Width 2000
 Set Height 1400

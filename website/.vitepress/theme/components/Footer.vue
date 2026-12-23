@@ -4,7 +4,7 @@
       <div class="footer-top">
         <div class="funding-notice">
           <div class="funding-image-container">
-            <img src="/eu-support.png" alt="EU and German government funding logos" class="funding-image-src" />
+            <img src="/brand/eu-support.png" alt="EU and German government funding logos" class="funding-image-src" />
           </div>
           <div class="funding-text">
             <p><strong>Funded by the European Union – NextGenerationEU.</strong></p>
@@ -17,8 +17,8 @@
         </div>
         <div class="neonephos-logo-wrap">
           <a href="https://neonephos.org/" target="_blank" rel="noopener noreferrer">
-            <img src="/neonephos-logo.svg" alt="NeoNephos Foundation" class="neonephos-logo neonephos-logo-light" />
-            <img src="/neonephos-logo-white.svg" alt="NeoNephos Foundation" class="neonephos-logo neonephos-logo-dark" />
+            <img src="/brand/neonephos-logo.svg" alt="NeoNephos Foundation" class="neonephos-logo neonephos-logo-light" />
+            <img src="/brand/neonephos-logo-white.svg" alt="NeoNephos Foundation" class="neonephos-logo neonephos-logo-dark" />
           </a>
         </div>
       </div>

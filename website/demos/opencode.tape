@@ -1,4 +1,4 @@
-Output ../public/opencode.gif
+Output ../public/media/demo/opencode.gif
 
 Set Width 2000
 Set Height 1200

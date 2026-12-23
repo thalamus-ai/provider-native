@@ -26,7 +26,7 @@ the `Model` status to reflect the actual phase: `Creating`, `Ready`,
 The recording below applies a GPU model (`Qwen/Qwen3.6-27B`) and watches the
 operator create the child resources.
 
-![Applying a Model CRD](/operator-model-apply.gif)
+![Applying a Model CRD](/media/demo/operator-model-apply.gif)
 
 ### From Creating to Ready
 
@@ -37,7 +37,7 @@ process requests, its phase becomes `Ready`.
 Models can be queried through the OpenAI-compatible
 endpoint, while non-ready instances are not exposed to users:
 
-![Ready Model and inference](/operator-model-ready.gif)
+![Ready Model and inference](/media/demo/operator-model-ready.gif)
 
 See the [Model CRD API Reference](/reference/model-crd-api) for the full field
 specification.
@@ -47,7 +47,7 @@ specification.
 In the MVP deployment, all container images are stored in and served from SAP's internal OCI registry called
 [Keppel](https://github.com/sapcc/keppel) which marks an important step towards supporting air-gapped environments.
 
-![Container images pulled from Keppel](/keppel-images.gif)
+![Container images pulled from Keppel](/media/demo/keppel-images.gif)
 
 ## Accessing Thalamus
 
@@ -59,7 +59,7 @@ programmatic access.
 Thalamus provides a chat interface which has the option to integrate with an identity provider,
 allowing for direct access without any additional tooling or credentials setup.
 
-<video src="/frontend.mov" controls controlslist="nodownload" width="100%"></video>
+<video src="/media/demo/frontend.mov" controls controlslist="nodownload" width="100%"></video>
 
 ### API Endpoint — OpenCode
 
@@ -68,4 +68,4 @@ any OpenAI SDK client. The recording below shows [OpenCode](https://opencode.ai)
 configured to use the Thalamus endpoint and sending a prompt to the
 `gpt-oss-120b` model.
 
-![OpenCode using the Thalamus API endpoint](/opencode.gif)
+![OpenCode using the Thalamus API endpoint](/media/demo/opencode.gif)

@@ -34,8 +34,8 @@ export default {
 
   themeConfig: {
     logo: {
-      light: '/logo.svg',
-      dark: '/logo-white.svg',
+      light: '/brand/logo.svg',
+      dark: '/brand/logo-white.svg',
     },
     siteTitle: 'Thalamus',
     externalLinkIcon: true,

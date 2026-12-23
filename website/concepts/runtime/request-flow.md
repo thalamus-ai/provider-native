@@ -6,7 +6,7 @@ title: Request flow
 
 This is how a chat completion request flows through the [runtime](/concepts/runtime).
 
-![Request flow](/runtime-request-flow.svg)
+![Request flow](/media/concepts/runtime/runtime-request-flow.svg)
 
 1. Client sends `POST /v1/chat/completions` with `{"model": "zai-org/GLM-5.3"}` to the API endpoint (`api.thalamus.../v1`).
 2. The request reaches the API listener of the shared inference gateway. An `AgentgatewayPolicy` extracts the model name from the JSON body and sets it as the `X-Gateway-Base-Model-Name` header. Other policies, for example authentication, can apply here too (see [Gateway Integrations](/gateway-integrations)).

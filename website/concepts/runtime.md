@@ -6,7 +6,7 @@ title: Runtime
 
 Thalamus reconciles each [`Model`](/reference/model-crd-api) custom resource (`thalamus.cloud/v1alpha1`) into a complete per-model runtime, served behind a shared Gateway API gateway backed by [agentgateway](https://agentgateway.dev/).
 
-![Runtime architecture](/runtime.svg)
+![Runtime architecture](/media/concepts/runtime/runtime.svg)
 
 ## Reconciliation
 

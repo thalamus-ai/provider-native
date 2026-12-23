@@ -1,4 +1,4 @@
-Output ../public/keppel-images.gif
+Output ../public/media/demo/keppel-images.gif
 
 Set Width 2000
 Set Height 620
