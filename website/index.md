@@ -19,6 +19,8 @@ behind the **Gateway API inference extension**, with **agentgateway** as the dat
 plane. It ships an operator, the native `Model` and `ModelArtifact` APIs,
 and a Helm chart.
 
+![High-level architecture](./concepts/img/high-level-architecture.png)
+
 - [Getting Started](/getting-started): install the chart and serve a model on CPU, using native provider standalone.
 - [Architecture](/concepts/architecture): understand implementation-specific details
 - [Native API Reference](/reference/model-crd-api): `Model` and `ModelArtifact`
