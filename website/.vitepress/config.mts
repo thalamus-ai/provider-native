@@ -59,7 +59,7 @@ export default {
         ],
       },
       { text: 'Concepts', link: '/concepts/architecture' },
-      { text: 'Reference', link: '/reference/model-crd-api' },
+      { text: 'API Reference', link: '/reference/model-crd-api' },
       { text: 'Community', link: 'https://thalamus-ai.github.io/thalamus/community/' },
       {
         component: 'VersionNav',
@@ -97,7 +97,7 @@ export default {
         ],
       },
       {
-        text: 'Reference',
+        text: 'API Reference',
         collapsed: false,
         items: [
           { text: 'Model API', link: '/reference/model-crd-api' },
@@ -110,39 +110,6 @@ export default {
         items: [
           { text: 'v0.3.0', link: '/releases/v0.3.0' },
           { text: 'v0.2.0', link: '/releases/v0.2.0' },
-        ],
-      },
-      {
-        text: 'Community',
-        collapsed: true,
-        items: [
-          {
-            text: 'IPCEI-CIS Workshop',
-            link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/',
-            items: [
-              {
-                text: 'November 2026',
-                collapsed: true,
-                items: [
-                  { text: 'Overview', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-11/' },
-                  { text: 'Model Artifact Lifecycle', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-11/model-artifact-lifecycle' },
-                  { text: 'ModelPack & OCI Distribution', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-11/modelpack-oci-distribution' },
-                  { text: 'OCM Signature Validation', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-11/ocm-signature-validation' },
-                ],
-              },
-              {
-                text: 'July 2026',
-                collapsed: true,
-                items: [
-                  { text: 'Overview', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-07/' },
-                  { text: 'Naira Integration', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-07/naira-integration' },
-                  { text: 'OCM Packaging of Thalamus', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-07/ocm-packaging' },
-                  { text: 'OCM Model Weights', link: 'https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/2026-07/ocm-model-weights' },
-                ],
-              },
-            ],
-          },
-          { text: 'Backend Hackathon November 2026', link: 'https://thalamus-ai.github.io/thalamus/community/backend-hackathon-2026/' },
         ],
       },
     ],

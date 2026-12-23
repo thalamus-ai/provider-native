@@ -1,5 +1,5 @@
 ---
-title: Model CRD API Reference
+title: Model CRD API
 outline: deep
 ---
 
