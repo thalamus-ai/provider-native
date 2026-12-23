@@ -34,8 +34,8 @@ export default {
 
   themeConfig: {
     logo: {
-      light: '/brand/logo.svg',
-      dark: '/brand/logo-white.svg',
+      light: 'https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg',
+      dark: 'https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_white.svg',
     },
     siteTitle: 'Thalamus',
     externalLinkIcon: true,
