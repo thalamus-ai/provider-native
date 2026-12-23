@@ -1,4 +1,4 @@
-Output ../public/operator-model-apply.gif
+Output ../public/media/demo/operator-model-apply.gif
 
 Set Width 2000
 Set Height 1400

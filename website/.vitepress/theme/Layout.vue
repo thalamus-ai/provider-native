@@ -24,7 +24,7 @@ const { hasSidebar } = useSidebar()
 const route = useRoute()
 
 const initImageZoom = () => {
-  mediumZoom('.main img:not(.carousel-zoom-image)', { background: 'var(--vp-c-bg)', margin: 80 })
+  mediumZoom('.main img', { background: 'var(--vp-c-bg)', margin: 80 })
 }
 
 onMounted(() => {

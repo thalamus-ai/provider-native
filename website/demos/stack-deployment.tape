@@ -1,4 +1,4 @@
-Output ../public/stack-deployment.gif
+Output ../public/media/demo/stack-deployment.gif
 
 Set Width 2200
 Set Height 1000

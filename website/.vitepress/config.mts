@@ -33,8 +33,12 @@ export default {
   ],
 
   themeConfig: {
-    logo: '/logo.svg',
+    logo: {
+      light: '/brand/Thalamus_Logo_black.svg',
+      dark: '/brand/Thalamus_Logo_white.svg',
+    },
     siteTitle: 'Thalamus',
+    externalLinkIcon: true,
 
     // Consumed by the VersionBanner and VersionNav theme components. Both
     // fetch <root>/versions.json at runtime, so frozen releases always know
@@ -59,8 +63,8 @@ export default {
         ],
       },
       { text: 'Concepts', link: '/concepts/architecture' },
-      { text: 'Reference', link: '/reference/model-crd-api' },
-      { text: 'Community', link: '/ipcei-cis-workshop/' },
+      { text: 'API Reference', link: '/reference/model-crd-api' },
+      { text: 'Community', link: 'https://thalamus-ai.github.io/thalamus/community/' },
       {
         component: 'VersionNav',
         props: { version: docsVersion, root: baseRoot, baseUrl: docsBaseUrl },
@@ -97,7 +101,7 @@ export default {
         ],
       },
       {
-        text: 'Reference',
+        text: 'API Reference',
         collapsed: false,
         items: [
           { text: 'Model API', link: '/reference/model-crd-api' },
@@ -110,39 +114,6 @@ export default {
         items: [
           { text: 'v0.3.0', link: '/releases/v0.3.0' },
           { text: 'v0.2.0', link: '/releases/v0.2.0' },
-        ],
-      },
-      {
-        text: 'Community',
-        collapsed: true,
-        items: [
-          {
-            text: 'IPCEI-CIS Workshop',
-            link: '/ipcei-cis-workshop/',
-            items: [
-              {
-                text: 'November 2026',
-                collapsed: true,
-                items: [
-                  { text: 'Overview', link: '/ipcei-cis-workshop/2026-11/' },
-                  { text: 'Model Artifact Lifecycle', link: '/ipcei-cis-workshop/2026-11/model-artifact-lifecycle' },
-                  { text: 'ModelPack & OCI Distribution', link: '/ipcei-cis-workshop/2026-11/modelpack-oci-distribution' },
-                  { text: 'OCM Signature Validation', link: '/ipcei-cis-workshop/2026-11/ocm-signature-validation' },
-                ],
-              },
-              {
-                text: 'July 2026',
-                collapsed: true,
-                items: [
-                  { text: 'Overview', link: '/ipcei-cis-workshop/2026-07/' },
-                  { text: 'Naira Integration', link: '/ipcei-cis-workshop/2026-07/naira-integration' },
-                  { text: 'OCM Packaging of Thalamus', link: '/ipcei-cis-workshop/2026-07/ocm-packaging' },
-                  { text: 'OCM Model Weights', link: '/ipcei-cis-workshop/2026-07/ocm-model-weights' },
-                ],
-              },
-            ],
-          },
-          { text: 'Backend Hackathon November 2026', link: '/backend-hackathon-2026/' },
         ],
       },
     ],
