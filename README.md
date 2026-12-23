@@ -2,7 +2,7 @@ Thalamus
 ========
 [![Website](https://img.shields.io/badge/docs-thalamus--ai.github.io%2Fprovider--native-blue)](https://thalamus-ai.github.io/provider-native/main/)
 [![REUSE status](https://api.reuse.software/badge/github.com/cobaltcore-dev/thalamus)](https://api.reuse.software/info/github.com/cobaltcore-dev/thalamus)
-<a href="https://github.com/thalamus-ai/provider-native"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_white.svg"><img align="left" width="150" height="170" src="https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg"></picture></a>
+<a href="https://github.com/thalamus-ai/provider-native"><picture><source media="(prefers-color-scheme: dark)" srcset="./website/public/brand/Thalamus_Logo_white.svg"><img align="left" width="150" height="170" src="./website/public/brand/Thalamus_Logo_black.svg"></picture></a>
 
 Thalamus is a vendor-neutral, Kubernetes-native inference service for sovereign LLM deployments. Weights, prompts, and context are protected and stay in the deployment perimeter.
 
