@@ -1,55 +1,26 @@
 ---
-layout: home
-
-hero:
-  name: Thalamus
-  text: Sovereign AI Infrastructure
-  tagline: >
-    A sovereign, vendor-neutral, and Kubernetes-native inference service based on vLLM, llm-d, the Gateway API inference extension, and Cortex.
-  image:
-    src: https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg
-    alt: Thalamus
-  actions:
-    - theme: brand
-      text: Get Started
-      link: /getting-started
-    - theme: alt
-      text: View on GitHub
-      link: https://github.com/thalamus-ai/provider-native
-
-features:
-  - icon: 🎬
-    title: Demo
-    details: >
-      See the current Proof of Concept in action: stack deployment on a
-      Gardener cluster, images in Keppel, and the
-      OpenAI-compatible API endpoint.
-    link: /demo
-    linkText: Watch the demo
-
-  - icon: 🛠️
-    title: IPCEI-CIS Workshop
-    details: >
-      Highlights from our 2026 hackathons in Potsdam: a model artifact
-      lifecycle with OCI-native model distribution, Open Component Model
-      integrations, and a Naira plugin for Thalamus.
-    link: https://thalamus-ai.github.io/thalamus/community/ipcei-cis-workshop/
-    linkText: Read more
-
-  - icon: 🔌
-    title: Backend Hackathon
-    details: >
-      From our November 2026 hackathon with the IronCore team: a central,
-      backend-independent API with out-of-tree providers, so new inference
-      backends can be added without touching the core repository.
-    link: https://thalamus-ai.github.io/thalamus/community/backend-hackathon-2026/
-    linkText: Read more
-
-  - icon: 🏗️
-    title: Architecture
-    details: >
-      Built on vLLM, llm-d, the Gateway API inference extension, Open Component Model, and Cortex.
-      Learn how the components fit together.
-    link: /concepts/architecture
-    linkText: Architecture overview
+title: Thalamus Native Provider
 ---
+
+# Thalamus Native Provider
+
+[Thalamus](https://thalamus-ai.github.io/thalamus/) is a sovereign,
+vendor-neutral, Kubernetes-native inference service with pluggable
+inference runtimes.
+
+This site documents **native provider and runtime**. It is recommended
+to get familiar with Thalamus abstractions and concepts on
+[Core Architecture pages](https://thalamus-ai.github.io/thalamus/docs/thalamus/architecture)
+before diving deep into the native implementation.
+
+As any other inference runtime, native runtime can be used **standalone**.
+It serves models on **vLLM** (inference engine) and **llm-d** (inference router)
+behind the **Gateway API inference extension**, with **agentgateway** as the data
+plane. It ships an operator, the native `Model` and `ModelArtifact` APIs,
+and a Helm chart.
+
+- [Getting Started](/getting-started): install the chart and serve a model on CPU, using native provider standalone.
+- [Architecture](/concepts/architecture): understand implementation-specific details
+- [Native API Reference](/reference/model-crd-api): `Model` and `ModelArtifact`
+- [Native Releases](/releases/v0.3.0)
+- [Community](https://thalamus-ai.github.io/thalamus/community/)

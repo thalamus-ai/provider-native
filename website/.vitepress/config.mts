@@ -35,6 +35,7 @@ export default {
   themeConfig: {
     logo: '/logo.svg',
     siteTitle: 'Thalamus',
+    externalLinkIcon: true,
 
     // Consumed by the VersionBanner and VersionNav theme components. Both
     // fetch <root>/versions.json at runtime, so frozen releases always know
@@ -71,6 +72,7 @@ export default {
       {
         text: 'Getting Started',
         items: [
+          { text: 'Overview', link: '/' },
           { text: 'Quickstart', link: '/getting-started' },
           { text: 'Demo', link: '/demo' },
         ],
