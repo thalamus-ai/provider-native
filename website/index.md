@@ -28,7 +28,7 @@ and a Helm chart.
 - Model-aware routing through the Gateway API Inference Extension
 - KV-cache aware load balancing via the llm-d Endpoint Picker
 - Multi-vendor GPU support (NVIDIA, AMD, Intel)
-- Observability via Prometheus, OpenTelemetry, and GPU exporters. Integrates natively with [Greenhouse](https://github.com/cloudoperators/greenhouse).
+- Observability via Prometheus and GPU exporters. Integrates natively with [Greenhouse](https://github.com/cloudoperators/greenhouse).
 - Ready for air-gapped satellite deployments
 
 ## Explore
