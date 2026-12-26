@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	eppConfigKey = "default-plugins.yaml"
+	eppConfigKey = "precise-prefix-cache.yaml"
 
 	// EPP port names.
 	eppGRPCExtProcPortName = "grpc-ext-proc"

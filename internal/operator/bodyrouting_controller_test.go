@@ -68,6 +68,23 @@ func TestBodyRoutingReconcile_CreatesPolicy(t *testing.T) {
 	mustAssertOwnedByGateway(t, policy, gateway)
 }
 
+func TestBodyRoutingReconcile_UpdatesModelRewriteValue(t *testing.T) {
+	s := testutil.NewScheme(t)
+	gateway := newGateway()
+	policy := resources.BuildBodyBasedRoutingPolicy(gateway, testGatewayListener)
+	policy.Spec.Traffic.Transformation.Request.Set[1].Value = "model"
+	c := fake.NewClientBuilder().WithScheme(s).WithObjects(gateway, policy).Build()
+	r := &BodyRoutingReconciler{Client: c, Scheme: s, GatewayName: testGatewayName, ListenerName: testGatewayListener}
+
+	reconcileBodyRoutingOnce(t, r)
+
+	fixed := mustGetBodyRoutingPolicy(t, r)
+	set := fixed.Spec.Traffic.Transformation.Request.Set
+	if set[1].Name != "x-llm-d-model-name-rewrite" || set[1].Value != "'/models/base'" {
+		t.Errorf("model rewrite transformation:\ngot:  %+v\nwant: x-llm-d-model-name-rewrite='/models/base'", set[1])
+	}
+}
+
 func TestBodyRoutingReconcile_ReappliesModifiedPolicy(t *testing.T) {
 	s := testutil.NewScheme(t)
 	gateway := newGateway()
@@ -81,11 +98,14 @@ func TestBodyRoutingReconcile_ReappliesModifiedPolicy(t *testing.T) {
 	fixed := mustGetBodyRoutingPolicy(t, r)
 	if fixed.Spec.Traffic.Transformation == nil ||
 		fixed.Spec.Traffic.Transformation.Request == nil ||
-		len(fixed.Spec.Traffic.Transformation.Request.Set) != 1 {
+		len(fixed.Spec.Traffic.Transformation.Request.Set) != 2 {
 		t.Fatalf("transformation not restored:\ngot:  %+v", fixed.Spec.Traffic.Transformation)
 	}
-	set := fixed.Spec.Traffic.Transformation.Request.Set[0]
-	if set.Name != "X-Gateway-Base-Model-Name" {
-		t.Errorf("transformation header name:\ngot:  %q\nwant: %q", set.Name, "X-Gateway-Base-Model-Name")
+	set := fixed.Spec.Traffic.Transformation.Request.Set
+	if set[0].Name != "X-Gateway-Base-Model-Name" {
+		t.Errorf("transformation header name:\ngot:  %q\nwant: %q", set[0].Name, "X-Gateway-Base-Model-Name")
+	}
+	if set[1].Name != "x-llm-d-model-name-rewrite" || set[1].Value != "'/models/base'" {
+		t.Errorf("model rewrite transformation:\ngot:  %+v\nwant: x-llm-d-model-name-rewrite='/models/base'", set[1])
 	}
 }

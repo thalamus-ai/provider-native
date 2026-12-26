@@ -30,6 +30,7 @@ spec:
             - --max-model-len=2048
             - --max-num-seqs=1
             - --enforce-eager
+            - --enable-scale-out
           env:
             - name: VLLM_CPU_KVCACHE_SPACE
               value: "1"

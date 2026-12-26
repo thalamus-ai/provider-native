@@ -154,14 +154,14 @@ func TestBuildBodyBasedRoutingPolicy(t *testing.T) {
 		t.Fatalf("traffic.phase:\ngot:  %v\nwant: PreRouting", traffic)
 	}
 	if traffic.Transformation == nil || traffic.Transformation.Request == nil ||
-		len(traffic.Transformation.Request.Set) != 1 {
-		t.Fatal("expected one request transformation set entry")
+		len(traffic.Transformation.Request.Set) != 2 {
+		t.Fatal("expected two request transformation set entries")
 	}
-	set := traffic.Transformation.Request.Set[0]
-	if set.Name != GatewayBaseModelHeaderName {
-		t.Errorf("transformation header name:\ngot:  %q\nwant: %q", set.Name, GatewayBaseModelHeaderName)
+	set := traffic.Transformation.Request.Set
+	if set[0].Name != GatewayBaseModelHeaderName || set[0].Value != bodyBasedRoutingCELExpression {
+		t.Errorf("routing transformation:\ngot:  %+v\nwant: %s=%s", set[0], GatewayBaseModelHeaderName, bodyBasedRoutingCELExpression)
 	}
-	if set.Value != bodyBasedRoutingCELExpression {
-		t.Errorf("transformation CEL expression:\ngot:  %q\nwant: %q", set.Value, bodyBasedRoutingCELExpression)
+	if set[1].Name != modelRewriteHeaderName || set[1].Value != modelRewriteHeaderValue {
+		t.Errorf("model rewrite transformation:\ngot:  %+v\nwant: %s=%s", set[1], modelRewriteHeaderName, modelRewriteHeaderValue)
 	}
 }

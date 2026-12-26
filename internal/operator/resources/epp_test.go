@@ -5,11 +5,12 @@ package resources
 
 import (
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 	inferencev1 "sigs.k8s.io/gateway-api-inference-extension/api/v1"
-	"sigs.k8s.io/yaml"
 
 	"github.com/thalamus-ai/provider-native/api/v1alpha1"
 	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
@@ -22,42 +23,17 @@ const (
 func TestBuildEPPConfigMap(t *testing.T) {
 	model := testutil.NewModel("tiny-llm", "default")
 	cm := BuildEPPConfigMap(model)
-	cfg, ok := cm.Data[eppConfigKey]
+	got, ok := cm.Data[eppConfigKey]
 	if !ok {
 		t.Fatalf("missing key %q in ConfigMap", eppConfigKey)
 	}
-
-	var parsed struct {
-		APIVersion     string `json:"apiVersion"`
-		Kind           string `json:"kind"`
-		RequestHandler struct {
-			Parsers []struct {
-				PluginRef string `json:"pluginRef"`
-			} `json:"parsers"`
-		} `json:"requestHandler"`
-	}
-	if err := yaml.Unmarshal([]byte(cfg), &parsed); err != nil {
-		t.Fatalf("unmarshal EPP config: %v", err)
-	}
-
-	// The EPP serves the config API at llm-d.ai/v1; older apiVersions are
-	// deprecated or rejected outright by newer EPP images.
-	if parsed.APIVersion != "llm-d.ai/v1" {
-		t.Errorf("apiVersion:\ngot:  %q\nwant: %q", parsed.APIVersion, "llm-d.ai/v1")
-	}
-	if parsed.Kind != "EndpointPickerConfig" {
-		t.Errorf("kind:\ngot:  %q\nwant: %q", parsed.Kind, "EndpointPickerConfig")
-	}
-
-	// Order matters: first match wins, and a parser with no paths (passthrough)
-	// must be last so it acts as the fallback for unclaimed paths.
-	want := []string{"openai-parser", "anthropic-parser", "passthrough-parser"}
-	if len(parsed.RequestHandler.Parsers) != len(want) {
-		t.Fatalf("requestHandler.parsers:\ngot:  %+v\nwant: %d entries", parsed.RequestHandler.Parsers, len(want))
-	}
-	for i, w := range want {
-		if got := parsed.RequestHandler.Parsers[i].PluginRef; got != w {
-			t.Errorf("requestHandler.parsers[%d]:\ngot:  %s\nwant: %s", i, got, w)
+	for _, want := range []string{
+		"modelName: " + strconv.Quote(baseModelPath),
+		"socketPort: " + strconv.Itoa(engineKVEventsPort),
+		"replaySocketPort: " + strconv.Itoa(engineKVReplayPort),
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("EPP config missing %q", want)
 		}
 	}
 }

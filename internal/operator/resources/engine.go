@@ -4,7 +4,9 @@
 package resources
 
 import (
+	"fmt"
 	"slices"
+	"strconv"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -15,8 +17,14 @@ import (
 	"github.com/thalamus-ai/provider-native/internal/operator/resources/helpers"
 )
 
-// engineHTTPPort is the TCP port the engine listens on.
-const engineHTTPPort = 8000
+const (
+	// engineHTTPPort is the TCP port the engine listens on.
+	engineHTTPPort = 8000
+	// engineKVEventsPort is the per-pod ZMQ port vLLM publishes KV events on.
+	engineKVEventsPort = 5556
+	// engineKVReplayPort is the per-pod ZMQ port vLLM serves KV-event replays on.
+	engineKVReplayPort = 5559
+)
 
 // ubuntuNobody is the Ubuntu "nobody" uid/gid.
 const ubuntuNobody int64 = 65534
@@ -54,6 +62,7 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 			// Append last so the artifact's draft overrides any user-provided --spec-model.
 			c.Args = append(c.Args, "--spec-model="+draftModelPath)
 		}
+		c.Args = append(c.Args, defaultEngineArgs...)
 	}
 
 	labels := engineLabels(model)
@@ -74,6 +83,10 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 	}, nil
 }
 
+var defaultEngineArgs = []string{
+	`--kv-events-config={"enable_kv_cache_events":true,"publisher":"zmq","endpoint":"$(KV_EVENTS_ENDPOINT)","replay_endpoint":"$(KV_EVENTS_REPLAY_ENDPOINT)","topic":"kv@$(POD_IP):$(POD_PORT)@` + baseModelPath + `"}`,
+}
+
 // cacheEnv redirects caches to the writable cache volume.
 var cacheEnv = []corev1.EnvVar{
 	{Name: "HOME", Value: "/cache"},
@@ -81,16 +94,25 @@ var cacheEnv = []corev1.EnvVar{
 	{Name: "XDG_CACHE_HOME", Value: "/cache"},
 }
 
+var defaultEngineEnv = slices.Concat(cacheEnv, []corev1.EnvVar{
+	// Skip model name validation so alias changes don't require an engine restart.
+	{Name: "VLLM_SKIP_MODEL_NAME_VALIDATION", Value: "1"},
+	{Name: "POD_IP", ValueFrom: &corev1.EnvVarSource{FieldRef: &corev1.ObjectFieldSelector{FieldPath: "status.podIP"}}},
+	{Name: "POD_PORT", Value: strconv.Itoa(engineHTTPPort)},
+	{Name: "KV_EVENTS_ENDPOINT", Value: fmt.Sprintf("tcp://*:%d", engineKVEventsPort)},
+	{Name: "KV_EVENTS_REPLAY_ENDPOINT", Value: fmt.Sprintf("tcp://*:%d", engineKVReplayPort)},
+})
+
 // defaultEnginePodSpec is the out-of-the-box engine pod spec, merged with spec.serving.engine.
 func defaultEnginePodSpec() *corev1.PodSpec {
-	env := slices.Concat(cacheEnv, []corev1.EnvVar{
-		// Skip model name validation so alias changes don't require an engine restart.
-		{Name: "VLLM_SKIP_MODEL_NAME_VALIDATION", Value: "1"},
-	})
 	container := corev1.Container{
-		Name:  "engine",
-		Env:   env,
-		Ports: []corev1.ContainerPort{{Name: "http", ContainerPort: engineHTTPPort, Protocol: corev1.ProtocolTCP}},
+		Name: "engine",
+		Env:  defaultEngineEnv,
+		Ports: []corev1.ContainerPort{
+			{Name: "http", ContainerPort: engineHTTPPort, Protocol: corev1.ProtocolTCP},
+			{Name: "kv-events", ContainerPort: engineKVEventsPort, Protocol: corev1.ProtocolTCP},
+			{Name: "kv-replay", ContainerPort: engineKVReplayPort, Protocol: corev1.ProtocolTCP},
+		},
 		VolumeMounts: []corev1.VolumeMount{
 			{Name: "cache", MountPath: "/cache"},
 			{Name: "dshm", MountPath: "/dev/shm"},

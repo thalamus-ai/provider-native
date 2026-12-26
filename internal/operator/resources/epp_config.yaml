@@ -1,28 +1,39 @@
+# llm-d optimized baseline with the precise (ZMQ KV-events) prefix-cache producer.
+# https://github.com/llm-d/llm-d/tree/main/guides/optimized-baseline
+# https://github.com/llm-d/llm-d/tree/main/guides/precise-prefix-cache-routing
 apiVersion: llm-d.ai/v1
 kind: EndpointPickerConfig
 plugins:
-- type: queue-scorer
-- type: kv-cache-utilization-scorer
-- type: prefix-cache-scorer
-- type: metrics-data-source
+- type: token-producer
   parameters:
-    scheme: "http"
-    path: "/metrics"
-    insecureSkipVerify: true
-- type: openai-parser
-- type: anthropic-parser
-- type: passthrough-parser
+    modelName: "/models/base"
+    vllm:
+      endpointDiscovery: {}
+- type: endpoint-notification-source
+- type: precise-prefix-cache-producer
+  parameters:
+    speculativeIndexing: true
+    indexerConfig:
+      kvBlockIndexConfig:
+        enableMetrics: true
+    kvEventsConfig:
+      podDiscoveryConfig:
+        socketPort: 5556
+        replaySocketPort: 5559
+- type: inflight-load-producer
+  parameters:
+    prefixMatchInfoProducerName: precise-prefix-cache-producer
+- type: prefix-cache-affinity-filter
+  parameters:
+    prefixMatchInfoProducerName: precise-prefix-cache-producer
+- type: token-load-scorer
+dataLayer:
+  sources:
+  - pluginRef: endpoint-notification-source
+    extractors:
+    - pluginRef: precise-prefix-cache-producer
 schedulingProfiles:
 - name: default
   plugins:
-  - pluginRef: queue-scorer
-    weight: 2
-  - pluginRef: kv-cache-utilization-scorer
-    weight: 2
-  - pluginRef: prefix-cache-scorer
-    weight: 3
-requestHandler:
-  parsers:
-  - pluginRef: openai-parser
-  - pluginRef: anthropic-parser
-  - pluginRef: passthrough-parser
+  - pluginRef: prefix-cache-affinity-filter
+  - pluginRef: token-load-scorer

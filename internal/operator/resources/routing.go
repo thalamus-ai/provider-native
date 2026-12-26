@@ -16,6 +16,8 @@ const (
 	GatewayBaseModelHeaderName    = "X-Gateway-Base-Model-Name"
 	BodyBasedRoutingPolicyName    = "body-based-routing"
 	bodyBasedRoutingCELExpression = "json(request.body).model"
+	modelRewriteHeaderName        = "x-llm-d-model-name-rewrite"
+	modelRewriteHeaderValue       = "'" + baseModelPath + "'"
 )
 
 // BuildInferencePool returns the InferencePool for the model.
@@ -116,6 +118,10 @@ func BuildBodyBasedRoutingPolicy(gateway *gatewayv1.Gateway, listenerName string
 							{
 								Name:  GatewayBaseModelHeaderName,
 								Value: bodyBasedRoutingCELExpression,
+							},
+							{
+								Name:  modelRewriteHeaderName,
+								Value: modelRewriteHeaderValue,
 							},
 						},
 					},

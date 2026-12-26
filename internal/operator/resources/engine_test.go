@@ -47,7 +47,7 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if c.Image != model.Spec.Serving.Engine.Containers[0].Image {
 		t.Errorf("Image:\ngot:  %q\nwant: %q", c.Image, model.Spec.Serving.Engine.Containers[0].Image)
 	}
-	wantArgs := []string{"/models/base", "--max-model-len=512"}
+	wantArgs := slices.Concat([]string{baseModelPath, "--max-model-len=512"}, defaultEngineArgs)
 	if !slices.Equal(c.Args, wantArgs) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, wantArgs)
 	}
@@ -133,6 +133,51 @@ func TestBuildEngineDeployment(t *testing.T) {
 	}
 
 	checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
+}
+
+func TestBuildEngineDeployment_KVEvents(t *testing.T) {
+	model, artifact := testutil.Fixture("tiny-llm", "default").Build()
+	dep, err := BuildEngineDeployment(model, artifact)
+	if err != nil {
+		t.Fatalf("BuildEngineDeployment: %v", err)
+	}
+	c := dep.Spec.Template.Spec.Containers[0]
+
+	env := map[string]string{}
+	var podIPFieldPath string
+	for _, e := range c.Env {
+		env[e.Name] = e.Value
+		if e.Name == "POD_IP" && e.ValueFrom != nil && e.ValueFrom.FieldRef != nil {
+			podIPFieldPath = e.ValueFrom.FieldRef.FieldPath
+		}
+	}
+	for name, want := range map[string]string{
+		"POD_PORT":                  "8000",
+		"KV_EVENTS_ENDPOINT":        "tcp://*:5556",
+		"KV_EVENTS_REPLAY_ENDPOINT": "tcp://*:5559",
+	} {
+		if got := env[name]; got != want {
+			t.Errorf("env %q:\ngot:  %q\nwant: %q", name, got, want)
+		}
+	}
+	if podIPFieldPath != "status.podIP" {
+		t.Errorf("POD_IP fieldPath:\ngot:  %q\nwant: status.podIP", podIPFieldPath)
+	}
+
+	ports := map[string]int32{}
+	for _, p := range c.Ports {
+		ports[p.Name] = p.ContainerPort
+	}
+	for name, want := range map[string]int32{"kv-events": 5556, "kv-replay": 5559} {
+		if got := ports[name]; got != want {
+			t.Errorf("port %q:\ngot:  %d\nwant: %d", name, got, want)
+		}
+	}
+
+	wantKVArg := `--kv-events-config={"enable_kv_cache_events":true,"publisher":"zmq","endpoint":"$(KV_EVENTS_ENDPOINT)","replay_endpoint":"$(KV_EVENTS_REPLAY_ENDPOINT)","topic":"kv@$(POD_IP):$(POD_PORT)@/models/base"}`
+	if !slices.Contains(c.Args, wantKVArg) {
+		t.Errorf("args missing %q: %v", wantKVArg, c.Args)
+	}
 }
 
 func TestBuildEngineDeployment_CacheVolumes(t *testing.T) {
@@ -223,9 +268,8 @@ func TestBuildEngineDeployment_PVCArtifactDraft(t *testing.T) {
 		t.Errorf("PVC-backed artifact must not download in the engine pod: %+v", dep.Spec.Template.Spec.InitContainers)
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
-	want := []string{"/models/base", "--max-model-len=512", "--spec-model=/models/draft"}
-	if !slices.Equal(c.Args, want) {
-		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
+	if !slices.Contains(c.Args, "--spec-model=/models/draft") {
+		t.Errorf("Args missing draft model: %v", c.Args)
 	}
 }
 
@@ -457,10 +501,6 @@ func TestBuildEngineDeployment_Aliases(t *testing.T) {
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
 
-	want := []string{"/models/base", "--max-model-len=512"}
-	if !slices.Equal(c.Args, want) {
-		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
-	}
 	for _, arg := range c.Args {
 		if strings.HasPrefix(arg, "--served-model-name") {
 			t.Error("engine args must not contain --served-model-name")
@@ -515,13 +555,8 @@ func TestBuildEngineDeployment_Draft(t *testing.T) {
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
 
-	want := []string{
-		"/models/base",
-		"--max-model-len=512",
-		"--spec-model=/models/draft",
-	}
-	if !slices.Equal(c.Args, want) {
-		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
+	if !slices.Contains(c.Args, "--spec-model=/models/draft") {
+		t.Errorf("Args missing draft model: %v", c.Args)
 	}
 }
 

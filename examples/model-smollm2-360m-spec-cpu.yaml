@@ -35,6 +35,7 @@ spec:
             - --enforce-eager
             - --enable-auto-tool-choice
             - --tool-call-parser=apertus
+            - --enable-scale-out
           env:
             - name: VLLM_CPU_KVCACHE_SPACE
               value: "1"
