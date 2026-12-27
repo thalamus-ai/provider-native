@@ -48,21 +48,8 @@ func TestBuildModelListPolicy(t *testing.T) {
 	body := `{"object":"list","data":[]}`
 
 	policy := BuildModelListPolicy("thalamus", body)
+	assertPolicyTarget(t, policy, ModelListPolicyName, "thalamus", "HTTPRoute", ModelListRouteName)
 
-	if policy.Name != ModelListPolicyName {
-		t.Errorf("policy.Name:\ngot:  %q\nwant: %q", policy.Name, ModelListPolicyName)
-	}
-	if policy.Namespace != "thalamus" {
-		t.Errorf("policy.Namespace:\ngot:  %q\nwant: %q", policy.Namespace, "thalamus")
-	}
-	if len(policy.Spec.TargetRefs) != 1 {
-		t.Fatalf("len(policy.Spec.TargetRefs): %d, want 1", len(policy.Spec.TargetRefs))
-	}
-	ref := policy.Spec.TargetRefs[0]
-	if string(ref.Group) != gatewayv1.GroupName || ref.Kind != "HTTPRoute" || ref.Name != ModelListRouteName {
-		t.Errorf("targetRef:\ngot:  %s/%s %s\nwant: %s/HTTPRoute %s",
-			ref.Group, ref.Kind, ref.Name, gatewayv1.GroupName, ModelListRouteName)
-	}
 	dr := policy.Spec.Traffic.DirectResponse
 	if dr == nil || dr.StatusCode == nil || *dr.StatusCode != modelListStatus || dr.Body == nil || *dr.Body != body {
 		t.Errorf("directResponse:\ngot:  %v\nwant: status %d and body %s", dr, modelListStatus, body)

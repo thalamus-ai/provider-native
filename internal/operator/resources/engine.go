@@ -50,6 +50,8 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 		c.VolumeMounts = setVolumeMount(c.VolumeMounts, modelVolumeMount())
 		// Prepend the model path after the merge so user args cannot drop it.
 		c.Args = append([]string{baseModelPath}, c.Args...)
+		// Append after user args so they cannot override the served name.
+		c.Args = append(c.Args, "--served-model-name="+model.Name)
 		if artifact.DraftRepoID() != "" {
 			// Append last so the artifact's draft overrides any user-provided --spec-model.
 			c.Args = append(c.Args, "--spec-model="+draftModelPath)

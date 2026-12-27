@@ -126,6 +126,7 @@ func TestReconcile_NativeWithAliases(t *testing.T) {
 	wantArgs := []string{
 		"/models/base",
 		"--max-model-len=512",
+		"--served-model-name=tiny-llm",
 	}
 	if got := dep.Spec.Template.Spec.Containers[0].Args; !slices.Equal(got, wantArgs) {
 		t.Errorf("engine args:\ngot:  %v\nwant: %v", got, wantArgs)
@@ -151,25 +152,8 @@ func TestReconcile_NativeWithMultipleAliases(t *testing.T) {
 
 	route := &gatewayv1.HTTPRoute{}
 	testutil.MustGet(t, c, "tiny-llm-engine", testNamespace, route)
-
-	matches := route.Spec.Rules[0].Matches
-	if len(matches) == 0 {
-		t.Fatal("route has no matches")
-	}
-	seenNames := make(map[string]bool)
-	for _, match := range matches {
-		if len(match.Headers) != 1 {
-			t.Fatalf("unexpected match headers: %+v", match.Headers)
-		}
-		if !slices.Contains(model.Spec.Aliases, match.Headers[0].Value) {
-			t.Errorf("unexpected served name: %q", match.Headers[0].Value)
-		}
-		seenNames[match.Headers[0].Value] = true
-	}
-	for _, alias := range model.Spec.Aliases {
-		if !seenNames[alias] {
-			t.Errorf("missing matches for alias %q", alias)
-		}
+	if got := testutil.HTTPRouteHeaderValues(*route, resources.GatewayBaseModelHeaderName); !slices.Equal(got, model.Spec.Aliases) {
+		t.Errorf("served names:\ngot:  %q\nwant: %q", got, model.Spec.Aliases)
 	}
 }
 
@@ -709,6 +693,7 @@ func TestReconcile_NativeWithDraft(t *testing.T) {
 	wantArgs := []string{
 		"/models/base",
 		"--max-model-len=512",
+		"--served-model-name=tiny-llm",
 		"--spec-model=/models/draft",
 	}
 	if got := dep.Spec.Template.Spec.Containers[0].Args; !slices.Equal(got, wantArgs) {

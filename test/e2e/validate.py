@@ -56,6 +56,9 @@ def check_completions(openai_client: OpenAI, _: Anthropic, model: str) -> None:
     assert "paris" in content.lower(), (
         f"expected 'Paris' in chat completion, got: {content!r}"
     )
+    assert completion.model == model, (
+        f"response model {completion.model!r} != request model {model!r}"
+    )
     print(f"PASS: POST /v1/chat/completions -> {content!r}")
 
 
@@ -67,6 +70,9 @@ def check_responses(openai_client: OpenAI, _: Anthropic, model: str) -> None:
     )
     content = response.output_text
     assert "paris" in content.lower(), f"expected 'Paris' in response, got: {content!r}"
+    assert response.model == model, (
+        f"response model {response.model!r} != request model {model!r}"
+    )
     print(f"PASS: POST /v1/responses -> {content!r}")
 
 
@@ -79,6 +85,9 @@ def check_messages(_: OpenAI, anthropic_client: Anthropic, model: str) -> None:
     )
     content = "".join(block.text for block in message.content if block.type == "text")
     assert "paris" in content.lower(), f"expected 'Paris' in message, got: {content!r}"
+    assert message.model == model, (
+        f"response model {message.model!r} != request model {model!r}"
+    )
     print(f"PASS: POST /v1/messages -> {content!r}")
 
 
@@ -149,6 +158,9 @@ def check_decisions(openai_client: OpenAI, _: Anthropic, model: str) -> None:
     assert 0.0 <= score.confidence <= 1.0, score
 
     assert decision.usage.input_tokens > 0, decision.usage
+    assert decision.model == model, (
+        f"response model {decision.model!r} != request model {model!r}"
+    )
     print(
         f"PASS: POST /v1/decisions -> team={choice.choice!r}, "
         f"outage={predicate.probability:.3f}, urgency={score.score:.2f}"

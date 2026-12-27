@@ -16,6 +16,7 @@ const (
 	GatewayBaseModelHeaderName    = "X-Gateway-Base-Model-Name"
 	BodyBasedRoutingPolicyName    = "body-based-routing"
 	bodyBasedRoutingCELExpression = "json(request.body).model"
+	modelRewriteHeaderName        = "x-llm-d-model-name-rewrite"
 )
 
 // BuildInferencePool returns the InferencePool for the model.
@@ -81,6 +82,17 @@ func BuildHTTPRoute(model *v1alpha1.Model, identifiers []v1alpha1.Identifier, ga
 			Rules: []gatewayv1.HTTPRouteRule{
 				{
 					Matches: matches,
+					Filters: []gatewayv1.HTTPRouteFilter{
+						{
+							Type: gatewayv1.HTTPRouteFilterRequestHeaderModifier,
+							RequestHeaderModifier: &gatewayv1.HTTPHeaderFilter{
+								Set: []gatewayv1.HTTPHeader{{
+									Name:  modelRewriteHeaderName,
+									Value: model.Name,
+								}},
+							},
+						},
+					},
 					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
 							Group: new(gatewayv1.Group(agentgatewayv1alpha1.GroupName)),
