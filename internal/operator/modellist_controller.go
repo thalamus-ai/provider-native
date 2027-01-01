@@ -59,7 +59,14 @@ func (r *ModelListReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, err
 	}
 
-	log.FromContext(ctx).Info("synced model-list route and policy", "namespace", req.Namespace, "models", len(modelList.Items))
+	ready := 0
+	for i := range modelList.Items {
+		if modelList.Items[i].IsReady() {
+			ready++
+		}
+	}
+	log.FromContext(ctx).Info("synced model-list route and policy",
+		"namespace", req.Namespace, "models", len(modelList.Items), "ready", ready)
 	return ctrl.Result{}, nil
 }
 
